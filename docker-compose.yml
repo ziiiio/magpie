@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16
+    container_name: magpie-dev-db
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: magpie
+      POSTGRES_PASSWORD: magpie
+      POSTGRES_DB: magpie
+    volumes:
+      - magpie-dev-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U magpie -d magpie"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  magpie-dev-db:

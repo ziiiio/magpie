@@ -1,0 +1,39 @@
+# cargo-deny configuration — encodes the dependency rules from
+# CODEBASE_GUIDE.md ("Dependency rules"). Run: `cargo deny check` (CI does).
+#
+# Internal dependency direction (core depends on nothing internal; nothing
+# depends on magpie-server) is encoded in the crates' own Cargo.toml files and
+# reviewed against CODEBASE_GUIDE.md; cargo-deny expresses the *external* side:
+# I/O-capable crates may only be pulled in by the workspace members allowed to
+# do I/O. `wrappers` lists the only crates allowed to depend on the banned
+# crate directly.
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+]
+
+[bans]
+multiple-versions = "warn"
+deny = [
+    # magpie-core is pure: no async runtime, HTTP, DB, or RNG anywhere near it.
+    { crate = "tokio", wrappers = ["magpie-server", "magpie-store", "magpie-cli"] },
+    { crate = "axum", wrappers = ["magpie-server"] },
+    { crate = "sqlx", wrappers = ["magpie-store", "magpie-server"] },
+    { crate = "reqwest", wrappers = ["magpie-cli"] },
+    { crate = "rand", wrappers = ["magpie-server", "magpie-cli"] },
+]
+
+[advisories]
+yanked = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

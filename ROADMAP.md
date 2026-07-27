@@ -13,7 +13,7 @@ Conventions:
 
 ## Phase 0 — Scaffolding
 
-- [ ] **0.1 Workspace skeleton**
+- [x] **0.1 Workspace skeleton**
   Create the Cargo workspace, crate stubs per CODEBASE_GUIDE.md, CI workflow
   (fmt + clippy -D warnings + test), rust-toolchain.toml, docker-compose (Postgres 16).
   AC: `cargo test --workspace` and CI pass on empty crates; dependency rules encoded

@@ -67,6 +67,7 @@ crates/
   magpie-server   axum sync/API server
   magpie-import   CSV/OFX/QIF statement import pipeline
   magpie-cli      reference client + admin tooling
+  magpie-lints    custom lints (float_money, core purity)
 ```
 
 Details in CODEBASE_GUIDE.md.

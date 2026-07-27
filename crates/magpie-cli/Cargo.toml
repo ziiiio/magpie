@@ -1,0 +1,12 @@
+[package]
+name = "magpie-cli"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+magpie-core = { workspace = true }
+magpie-store = { workspace = true }
+magpie-sync = { workspace = true }
+magpie-import = { workspace = true }

@@ -19,7 +19,7 @@ Conventions:
   AC: `cargo test --workspace` and CI pass on empty crates; dependency rules encoded
   in `deny.toml`.
 
-- [ ] **0.2 Core primitives**
+- [x] **0.2 Core primitives**
   `Money(i64)`, `Month`, UUIDv7 id newtypes, `CoreError`.
   AC: unit tests for Money arithmetic (overflow = checked), Month succ/pred across
   year boundary; `magpie_lints::float_money` lint fires on a fixture crate.

@@ -30,8 +30,9 @@ and the fix is out of scope, stop and report; do not mark it `#[ignore]`.
 ## Hard rules (non-negotiable)
 
 1. **No floats for money.** Any `f32`/`f64` touching an amount is a defect. Amounts are
-   `Money(i64)` minor units. Clippy lint `magpie_lints::float_money` enforces this;
-   do not `#[allow]` it.
+   `Money(i64)` minor units. The `magpie_lints::float_money` lint enforces this — a
+   source-level scan asserted from `magpie-lints` tests (runs on stable under plain
+   `cargo test`, so CI catches it). Do not exempt code from it or weaken its test.
 2. **`magpie-core` stays pure.** No `std::fs`, `std::net`, `tokio`, `chrono::Utc::now`,
    `rand` (except via injected `EventIdGen`), or any I/O in `magpie-core`. Time and IDs
    enter as parameters.

@@ -52,6 +52,8 @@ core depends on no other workspace crate, and nothing depends on `magpie-server`
 ### magpie-core
 - `src/money.rs` — `Money(i64)`, currency-agnostic arithmetic, formatting hooks.
 - `src/month.rs` — `Month` type, `succ`/`pred`, ranges.
+- `src/ids.rs` — UUIDv7 id newtypes per entity + the `EventIdGen` injection point.
+- `src/error.rs` — `CoreError` (thiserror; validation errors are values).
 - `src/entities.rs` — Budget, Account, Payee, Category, Transaction structs.
 - `src/event.rs` — `Event`, `EventKind` (exhaustive enum; see ARCHITECTURE.md § 4).
 - `src/state.rs` — `BudgetState`: entity maps + apply(event) -> Result<Changes>.

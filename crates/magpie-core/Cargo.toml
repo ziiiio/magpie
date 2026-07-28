@@ -6,5 +6,12 @@ rust-version.workspace = true
 publish.workspace = true
 
 # PURE domain crate: serde, uuid, thiserror only (CODEBASE_GUIDE.md dependency
-# rules). No I/O, no clock, no rand, no other workspace crate.
+# rules). No I/O, no clock, no rand, no other workspace crate (not even as a
+# dev-dependency — magpie-lints polices this crate from its own tests).
 [dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

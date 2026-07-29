@@ -8,3 +8,6 @@ publish.workspace = true
 [dependencies]
 magpie-core = { workspace = true }
 serde = { workspace = true }
+
+[dev-dependencies]
+uuid = { workspace = true, features = ["v4"] }

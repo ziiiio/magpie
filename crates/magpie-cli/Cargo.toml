@@ -12,6 +12,14 @@ magpie-core = { workspace = true }
 magpie-import = { workspace = true }
 magpie-store = { workspace = true }
 magpie-sync = { workspace = true }
+reqwest = { workspace = true }
 sqlx = { workspace = true }
 tokio = { workspace = true }
 uuid = { workspace = true, features = ["v7"] }
+
+[dev-dependencies]
+# Test-only: the two-device e2e sync test drives an in-process server
+# (CODEBASE_GUIDE dependency rules — runtime code must not depend on it).
+axum = { workspace = true }
+magpie-server = { workspace = true }
+tokio = { workspace = true, features = ["net"] }

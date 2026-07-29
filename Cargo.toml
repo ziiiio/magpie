@@ -40,3 +40,4 @@ magpie-store = { path = "crates/magpie-store" }
 magpie-sync = { path = "crates/magpie-sync" }
 magpie-import = { path = "crates/magpie-import" }
 magpie-lints = { path = "crates/magpie-lints" }
+magpie-server = { path = "crates/magpie-server" }

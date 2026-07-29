@@ -5,6 +5,7 @@ pub mod account;
 pub mod allocate;
 pub mod budget;
 pub mod report;
+pub mod sync;
 pub mod txn;
 
 use magpie_core::entities::{Account, Category, CategoryGroup};

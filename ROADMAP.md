@@ -102,7 +102,7 @@ the CLI against local SQLite.
   AC: concurrent pushes from two simulated devices interleave with no seq gaps/dupes
   (loom or integration test); replayed push is a no-op.
 
-- [ ] **4.2 Client sync state machine**
+- [x] **4.2 Client sync state machine**
   Pending queue, push/pull, cursor persistence, LWW application of remote events.
   AC: e2e two-device test: divergent offline edits on both devices converge to
   identical `month_summary` on both after sync.

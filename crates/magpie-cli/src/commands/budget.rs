@@ -3,7 +3,7 @@
 use clap::Subcommand;
 use magpie_core::entities::{Category, CategoryGroup, CategoryKind};
 use magpie_core::event::EventKind;
-use magpie_core::ids::{CategoryGroupId, CategoryId};
+use magpie_core::ids::{BudgetId, CategoryGroupId, CategoryId};
 use magpie_core::month::Month;
 use uuid::Uuid;
 
@@ -27,6 +27,13 @@ pub enum BudgetCmd {
     },
     /// Show budget settings.
     Show,
+    /// Initialize this file as a second device for an existing budget
+    /// (get the id from `budget show` on the first device); the first
+    /// `sync` pulls the history.
+    Join {
+        /// The budget id to join.
+        budget_id: String,
+    },
 }
 
 /// `magpie group ...`
@@ -114,6 +121,17 @@ pub async fn run_budget(cmd: BudgetCmd, db_path: &std::path::Path) -> Result<(),
                 }
                 None => println!("(no budget settings)"),
             }
+            println!("id {}", client.budget);
+            Ok(())
+        }
+        BudgetCmd::Join { budget_id } => {
+            let budget = BudgetId(
+                budget_id
+                    .parse()
+                    .map_err(|_| CliError(format!("cannot parse budget id {budget_id:?}")))?,
+            );
+            Client::join(db_path, budget).await?;
+            println!("Joined budget {budget}; run `magpie sync` to pull it");
             Ok(())
         }
     }

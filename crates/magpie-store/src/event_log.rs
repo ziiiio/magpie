@@ -131,6 +131,18 @@ impl SqliteEventLog {
         rows.iter().map(sqlite_row_to_event).collect()
     }
 
+    /// Whether an event with this id exists locally (any seq state).
+    ///
+    /// # Errors
+    /// [`StoreError`] on query failure.
+    pub async fn contains(&self, event: EventId) -> Result<bool, StoreError> {
+        let row = sqlx::query("SELECT 1 AS one FROM events WHERE id = ?1")
+            .bind(event.0.to_string())
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.is_some())
+    }
+
     /// Record the server-assigned `seq` for a previously pending event.
     ///
     /// # Errors

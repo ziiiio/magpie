@@ -27,6 +27,30 @@ pub async fn replay<L: EventLog + Sync>(
     Ok(state)
 }
 
+/// Lenient replay for synced multi-device logs: fold in replay order,
+/// deterministically SKIPPING events that no longer validate (an event can
+/// lose an LWW race — e.g. an update to a transaction another device's
+/// earlier-seq event deleted). Every device sees the same seq order, so
+/// every device skips the same events and states converge (ARCHITECTURE § 7
+/// conflict policy).
+///
+/// # Errors
+/// [`StoreError`] on read failure only — validation failures are collected,
+/// not raised.
+pub async fn replay_lenient<L: EventLog + Sync>(
+    log: &L,
+    budget: BudgetId,
+) -> Result<(BudgetState, Vec<(magpie_core::ids::EventId, String)>), StoreError> {
+    let mut state = BudgetState::new();
+    let mut skipped = Vec::new();
+    for event in log.read_all(budget).await? {
+        if let Err(err) = state.apply(&event) {
+            skipped.push((event.id, err.to_string()));
+        }
+    }
+    Ok((state, skipped))
+}
+
 /// Rebuild one budget's SQLite read models from its log.
 ///
 /// # Errors

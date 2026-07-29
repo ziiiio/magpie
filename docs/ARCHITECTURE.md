@@ -198,6 +198,10 @@ Transport: HTTPS + JSON (v1). Endpoints:
 Conflict policy: **last-writer-wins per field**, ordered by server `seq`. Because
 updates are state-based and full-value, no merge logic beyond LWW is required in v1.
 No CRDTs. Multi-user simultaneous editing of the same field is acceptable-loss.
+An event that no longer validates under the global `seq` order (e.g. an edit of a
+transaction an earlier-seq event deleted) is an LWW loser: clients skip it during
+replay, deterministically — every device sees the same order, skips the same
+events, and converges (`magpie_store::rebuild::replay_lenient`).
 
 Auth: bearer tokens (opaque, server-side sessions) in v1. No OAuth in v1.
 

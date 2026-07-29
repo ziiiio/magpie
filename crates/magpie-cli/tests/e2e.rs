@@ -67,7 +67,12 @@ fn test_e2e_crud_and_month_report() {
     );
 
     let show = ok(&db, &["budget", "show"]);
-    assert_eq!(show, "Household (SGD), first month 2026-07\n");
+    let mut lines = show.lines();
+    assert_eq!(lines.next(), Some("Household (SGD), first month 2026-07"));
+    assert!(
+        lines.next().is_some_and(|line| line.starts_with("id ")),
+        "budget show must print the budget id (needed for `budget join`): {show:?}"
+    );
 
     let accounts = ok(&db, &["account", "list"]);
     assert!(accounts.contains("DBS Checking"));

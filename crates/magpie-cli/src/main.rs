@@ -16,6 +16,7 @@ use commands::account::AccountCmd;
 use commands::allocate::{AssignArgs, MoveArgs, RtaCmd};
 use commands::budget::{BudgetCmd, CategoryCmd, GroupCmd};
 use commands::report::ReportCmd;
+use commands::sync::SyncArgs;
 use commands::txn::TxnCmd;
 
 /// One rendered CLI error (message only; exit code 2).
@@ -59,6 +60,9 @@ enum Cmd {
     /// Reports.
     #[command(subcommand)]
     Report(ReportCmd),
+    /// One sync round against a magpie-server: push pending, pull new,
+    /// rebuild.
+    Sync(SyncArgs),
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -74,6 +78,7 @@ async fn main() {
         Cmd::Move(args) => commands::allocate::run_move(args, &cli.db).await,
         Cmd::Rta(cmd) => commands::allocate::run_rta(cmd, &cli.db).await,
         Cmd::Report(cmd) => commands::report::run(cmd, &cli.db).await,
+        Cmd::Sync(args) => commands::sync::run(args, &cli.db).await,
     };
     if let Err(CliError(message)) = result {
         eprintln!("magpie: {message}");

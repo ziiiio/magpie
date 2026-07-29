@@ -12,7 +12,7 @@ use std::path::Path;
 use magpie_core::event::{Event, EventKind};
 use magpie_core::ids::{BudgetId, DeviceId, EventId};
 use magpie_core::state::BudgetState;
-use magpie_store::rebuild::replay;
+use magpie_store::rebuild::replay_lenient;
 use magpie_store::{EventLog, SqliteEventLog, SqliteReadModels};
 use sqlx::Row;
 use uuid::Uuid;
@@ -87,7 +87,9 @@ impl Client {
         })
     }
 
-    /// Open an existing budget file and replay its state.
+    /// Open an existing budget file and replay its state. Replay is lenient:
+    /// a synced multi-device log can contain LWW losers (already reported at
+    /// sync time), and every device skips the same ones deterministically.
     pub async fn open(path: &Path) -> Result<Client, CliError> {
         if !path.exists() {
             return Err(CliError(format!(
@@ -115,7 +117,7 @@ impl Client {
                 .parse()
                 .map_err(|_| CliError("corrupt client_meta: bad device_id".into()))?,
         );
-        let state = replay(&log, budget)
+        let (state, _skipped) = replay_lenient(&log, budget)
             .await
             .map_err(|e| CliError(e.to_string()))?;
         let models = SqliteReadModels::new(log.pool().clone());
@@ -164,6 +166,65 @@ impl Client {
             lamport += 1;
         }
         Ok(())
+    }
+
+    /// Initialize a client file for an EXISTING budget (a second device):
+    /// stores the given budget id with a fresh device id; the first `sync`
+    /// pulls the history.
+    pub async fn join(path: &Path, budget: BudgetId) -> Result<Client, CliError> {
+        let log = SqliteEventLog::open(path)
+            .await
+            .map_err(|e| CliError(e.to_string()))?;
+        ensure_meta_table(&log).await?;
+        if meta_get(&log, "budget_id").await?.is_some() {
+            return Err(CliError(format!(
+                "{} already contains a budget; use a new file",
+                path.display()
+            )));
+        }
+        let device = DeviceId(Uuid::now_v7());
+        meta_set(&log, "budget_id", &budget.to_string()).await?;
+        meta_set(&log, "device_id", &device.to_string()).await?;
+        let models = SqliteReadModels::new(log.pool().clone());
+        Ok(Client {
+            log,
+            models,
+            budget,
+            device,
+            state: BudgetState::new(),
+        })
+    }
+
+    /// Read a client_meta value.
+    pub async fn meta(&self, key: &str) -> Result<Option<String>, CliError> {
+        meta_get(&self.log, key).await
+    }
+
+    /// Write a client_meta value.
+    pub async fn set_meta(&self, key: &str, value: &str) -> Result<(), CliError> {
+        meta_set(&self.log, key, value).await
+    }
+
+    /// The local event log (sync needs direct access).
+    pub fn log(&self) -> &SqliteEventLog {
+        &self.log
+    }
+
+    /// Refold state leniently (multi-device logs can contain LWW losers) and
+    /// rebuild read models from it. Returns skipped-event descriptions.
+    pub async fn resync(&mut self) -> Result<Vec<String>, CliError> {
+        let (state, skipped) = replay_lenient(&self.log, self.budget)
+            .await
+            .map_err(|e| CliError(e.to_string()))?;
+        self.state = state;
+        self.models
+            .rebuild(self.budget, &self.state)
+            .await
+            .map_err(|e| CliError(e.to_string()))?;
+        Ok(skipped
+            .into_iter()
+            .map(|(id, err)| format!("{id}: {err}"))
+            .collect())
     }
 
     async fn next_lamport(&self) -> Result<u64, CliError> {

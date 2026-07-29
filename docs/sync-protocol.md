@@ -32,6 +32,25 @@ Response (`PushResponse`), same order as the request:
 Response (`PullResponse`): synced events with `seq > N`, ascending by `seq`.
 `since_seq` defaults to 0 (everything).
 
+## Client sync round
+
+One `magpie sync` round (`magpie-sync/src/client.rs` + CLI orchestration in
+`magpie-cli/src/commands/sync.rs`):
+
+1. **Push** the pending queue (`seq IS NULL`, lamport order); record the
+   returned assignments (`assign_seq` — the one permitted event-row update).
+2. **Pull** with `since_seq = <persisted cursor>` (`sync_cursor` in
+   `client_meta`); drop events whose ids are already local (own pushes come
+   back on the wire), append the rest, persist the highest seq seen as the
+   new cursor.
+3. **Rebuild**: refold state leniently in replay order — an event that no
+   longer validates under the global order (e.g. an edit of a transaction an
+   earlier-seq event deleted) is a deterministic LWW loser and is skipped.
+   Every device sees the same seq order, so every device skips the same
+   events and states converge.
+
+Each step is idempotent, so a client killed mid-round just repeats the round.
+
 ## GET /v1/budgets/{budget_id}/snapshot — bootstrap
 
 Arrives with ROADMAP task 4.3: latest snapshot + tail events.

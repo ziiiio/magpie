@@ -45,7 +45,9 @@ magpie-cli       -> core, store, sync, import
 ```
 
 Arrows point at allowed dependencies. Anything not listed is forbidden. In particular:
-core depends on no other workspace crate, and nothing depends on `magpie-server`.
+core depends on no other workspace crate, and no runtime code depends on
+`magpie-server` (sole exception: `magpie-cli` has a *dev*-dependency on it so the
+two-device e2e sync test can drive an in-process server).
 
 ## Crate-by-crate
 
@@ -99,7 +101,8 @@ Nothing else should need to change.
   `txn.rs` (incl. reconcile), `allocate.rs` (assign/move/rta), `sync.rs`,
   `import.rs`, `report.rs`. One file per subcommand group, clap-derive.
 - The CLI is the v1 reference client: it exercises every core API and is used by
-  integration tests in `tests/e2e.rs` (spins up server + sqlite client, syncs).
+  integration tests: `tests/e2e.rs` (single-device CRUD + reports over SQLite) and
+  `tests/sync_e2e.rs` (two devices + in-process server; ROADMAP 4.2 AC).
 
 ## Where does X go? (quick routing table)
 

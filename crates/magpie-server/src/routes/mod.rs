@@ -2,6 +2,7 @@
 //! docs/sync-protocol.md).
 
 pub mod events;
+pub mod snapshot;
 
 use axum::http::{HeaderMap, StatusCode};
 

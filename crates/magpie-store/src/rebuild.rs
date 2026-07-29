@@ -41,7 +41,21 @@ pub async fn replay_lenient<L: EventLog + Sync>(
     log: &L,
     budget: BudgetId,
 ) -> Result<(BudgetState, Vec<(magpie_core::ids::EventId, String)>), StoreError> {
-    let mut state = BudgetState::new();
+    replay_lenient_onto(BudgetState::new(), log, budget).await
+}
+
+/// [`replay_lenient`], folding onto a base state (a snapshot) instead of a
+/// fresh one. The log must only hold events past the snapshot's seq (plus
+/// pending), which is exactly what a snapshot-bootstrapped client stores.
+///
+/// # Errors
+/// [`StoreError`] on read failure only — validation failures are collected,
+/// not raised.
+pub async fn replay_lenient_onto<L: EventLog + Sync>(
+    mut state: BudgetState,
+    log: &L,
+    budget: BudgetId,
+) -> Result<(BudgetState, Vec<(magpie_core::ids::EventId, String)>), StoreError> {
     let mut skipped = Vec::new();
     for event in log.read_all(budget).await? {
         if let Err(err) = state.apply(&event) {

@@ -6,4 +6,6 @@ pub mod client;
 pub mod protocol;
 
 pub use client::{Incoming, Reconciler};
-pub use protocol::{AssignedSeq, PullResponse, PushRequest, PushResponse};
+pub use protocol::{
+    AssignedSeq, PullResponse, PushRequest, PushResponse, SnapshotBody, SnapshotResponse,
+};

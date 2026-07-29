@@ -12,8 +12,9 @@ use std::path::Path;
 use magpie_core::event::{Event, EventKind};
 use magpie_core::ids::{BudgetId, DeviceId, EventId};
 use magpie_core::state::BudgetState;
-use magpie_store::rebuild::replay_lenient;
-use magpie_store::{EventLog, SqliteEventLog, SqliteReadModels};
+use magpie_store::rebuild::replay_lenient_onto;
+use magpie_store::snapshot::Snapshot;
+use magpie_store::{EventLog, SqliteEventLog, SqliteReadModels, SqliteSnapshots};
 use sqlx::Row;
 use uuid::Uuid;
 
@@ -23,6 +24,7 @@ use crate::CliError;
 pub struct Client {
     log: SqliteEventLog,
     models: SqliteReadModels,
+    snapshots: SqliteSnapshots,
     /// The budget this file holds.
     pub budget: BudgetId,
     /// This device's id (generated at `budget create`).
@@ -78,18 +80,22 @@ impl Client {
         meta_set(&log, "budget_id", &budget.to_string()).await?;
         meta_set(&log, "device_id", &device.to_string()).await?;
         let models = SqliteReadModels::new(log.pool().clone());
+        let snapshots = SqliteSnapshots::new(log.pool().clone());
         Ok(Client {
             log,
             models,
+            snapshots,
             budget,
             device,
             state: BudgetState::new(),
         })
     }
 
-    /// Open an existing budget file and replay its state. Replay is lenient:
-    /// a synced multi-device log can contain LWW losers (already reported at
-    /// sync time), and every device skips the same ones deterministically.
+    /// Open an existing budget file and replay its state: latest local
+    /// snapshot (if bootstrapped) + lenient replay of the local log. Lenient
+    /// because a synced multi-device log can contain LWW losers (already
+    /// reported at sync time); every device skips the same ones
+    /// deterministically.
     pub async fn open(path: &Path) -> Result<Client, CliError> {
         if !path.exists() {
             return Err(CliError(format!(
@@ -117,13 +123,20 @@ impl Client {
                 .parse()
                 .map_err(|_| CliError("corrupt client_meta: bad device_id".into()))?,
         );
-        let (state, _skipped) = replay_lenient(&log, budget)
+        let snapshots = SqliteSnapshots::new(log.pool().clone());
+        let base = snapshots
+            .latest(budget)
+            .await
+            .map_err(|e| CliError(e.to_string()))?
+            .map_or_else(BudgetState::new, |snapshot| snapshot.state);
+        let (state, _skipped) = replay_lenient_onto(base, &log, budget)
             .await
             .map_err(|e| CliError(e.to_string()))?;
         let models = SqliteReadModels::new(log.pool().clone());
         Ok(Client {
             log,
             models,
+            snapshots,
             budget,
             device,
             state,
@@ -186,9 +199,11 @@ impl Client {
         meta_set(&log, "budget_id", &budget.to_string()).await?;
         meta_set(&log, "device_id", &device.to_string()).await?;
         let models = SqliteReadModels::new(log.pool().clone());
+        let snapshots = SqliteSnapshots::new(log.pool().clone());
         Ok(Client {
             log,
             models,
+            snapshots,
             budget,
             device,
             state: BudgetState::new(),
@@ -210,10 +225,26 @@ impl Client {
         &self.log
     }
 
-    /// Refold state leniently (multi-device logs can contain LWW losers) and
-    /// rebuild read models from it. Returns skipped-event descriptions.
+    /// Store a server snapshot locally (bootstrap); `resync` and `open` fold
+    /// the local log on top of it from now on.
+    pub async fn install_snapshot(&self, seq: u64, state: &BudgetState) -> Result<(), CliError> {
+        self.snapshots
+            .write(self.budget, seq, state)
+            .await
+            .map_err(|e| CliError(e.to_string()))
+    }
+
+    /// Refold state leniently (multi-device logs can contain LWW losers) on
+    /// top of the latest local snapshot, and rebuild read models from it.
+    /// Returns skipped-event descriptions.
     pub async fn resync(&mut self) -> Result<Vec<String>, CliError> {
-        let (state, skipped) = replay_lenient(&self.log, self.budget)
+        let base = self
+            .snapshots
+            .latest(self.budget)
+            .await
+            .map_err(|e| CliError(e.to_string()))?
+            .map_or_else(BudgetState::new, |Snapshot { state, .. }| state);
+        let (state, skipped) = replay_lenient_onto(base, &self.log, self.budget)
             .await
             .map_err(|e| CliError(e.to_string()))?;
         self.state = state;

@@ -82,10 +82,12 @@ New domain behavior goes here and only here.
 - No transport here; transport lives in callers (cli uses reqwest, server uses axum).
 
 ### magpie-server
-- `src/routes/` — `events.rs` (push/pull), `snapshot.rs`, `auth.rs`.
+- `src/routes/` — `events.rs` (push/pull), `snapshot.rs` (bootstrap); the
+  bearer-token check lives in `routes/mod.rs`.
 - `src/seq.rs` — per-budget monotonic sequence assignment (single-writer per budget
   via Postgres advisory lock).
-- `src/snapshot.rs` — compaction job (every 10k events).
+- `src/snapshot.rs` — compaction (lazily, when the bootstrap endpoint finds
+  ≥ 10k un-snapshotted events).
 
 ### magpie-import
 - `src/parsers/` — one module per format (`csv_generic.rs`, `ofx.rs`, `qif.rs`) each

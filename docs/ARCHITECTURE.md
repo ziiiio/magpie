@@ -205,7 +205,8 @@ events, and converges (`magpie_store::rebuild::replay_lenient`).
 
 Auth: bearer tokens (opaque, server-side sessions) in v1. No OAuth in v1.
 
-Snapshots: server writes a compacted snapshot every 10,000 events per budget; clients
+Snapshots: server writes a compacted snapshot per budget once 10,000 events
+accumulate past the previous one (lazily, on the next bootstrap request); clients
 bootstrapping use snapshot + tail rather than full replay.
 
 ## 8. Import pipeline

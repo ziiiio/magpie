@@ -5,7 +5,7 @@
 use clap::Args;
 use magpie_core::ids::EventId;
 use magpie_store::EventLog;
-use magpie_sync::{PullResponse, PushRequest, PushResponse, Reconciler};
+use magpie_sync::{PullResponse, PushRequest, PushResponse, Reconciler, SnapshotResponse};
 
 use crate::db::Client;
 use crate::CliError;
@@ -26,11 +26,57 @@ const CURSOR_KEY: &str = "sync_cursor";
 pub async fn run(args: SyncArgs, db_path: &std::path::Path) -> Result<(), CliError> {
     let mut client = Client::open(db_path).await?;
     let http = reqwest::Client::new();
-    let base = format!(
-        "{}/v1/budgets/{}/events",
-        args.server.trim_end_matches('/'),
-        client.budget
-    );
+    let server = args.server.trim_end_matches('/');
+    let base = format!("{}/v1/budgets/{}/events", server, client.budget);
+
+    // 0. Fresh device (empty log, no cursor): bootstrap from the snapshot
+    // endpoint — snapshot + tail instead of replaying the full history.
+    let empty = client
+        .log()
+        .read_all(client.budget)
+        .await
+        .map_err(|e| CliError(e.to_string()))?
+        .is_empty();
+    if empty && client.meta(CURSOR_KEY).await?.is_none() {
+        let url = format!("{}/v1/budgets/{}/snapshot", server, client.budget);
+        let response = http
+            .get(&url)
+            .bearer_auth(&args.token)
+            .send()
+            .await
+            .map_err(|e| CliError(format!("bootstrap failed: {e}")))?;
+        if !response.status().is_success() {
+            return Err(CliError(format!(
+                "bootstrap failed: HTTP {}",
+                response.status()
+            )));
+        }
+        let response: SnapshotResponse = response
+            .json()
+            .await
+            .map_err(|e| CliError(format!("bootstrap response: {e}")))?;
+        let mut cursor = 0u64;
+        if let Some(snapshot) = &response.snapshot {
+            client
+                .install_snapshot(snapshot.seq, &snapshot.state)
+                .await?;
+            cursor = snapshot.seq;
+            println!("Bootstrapped from snapshot at seq {}", snapshot.seq);
+        }
+        cursor = response
+            .events
+            .iter()
+            .filter_map(|event| event.seq)
+            .fold(cursor, u64::max);
+        if !response.events.is_empty() {
+            client
+                .log()
+                .append(&response.events)
+                .await
+                .map_err(|e| CliError(e.to_string()))?;
+        }
+        client.set_meta(CURSOR_KEY, &cursor.to_string()).await?;
+    }
 
     // 1. Push the pending queue (lamport order) and record assignments.
     let pending = client

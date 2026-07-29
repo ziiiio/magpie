@@ -13,3 +13,7 @@ One bullet per item: what was found, where, and why it was out of scope.
 - v1 server trusts client-validated event logs on ingest (no server-side
   replay validation) and uses a single shared bearer token from MAGPIE_TOKEN.
   Revisit both before any multi-tenant exposure (ADR 0005; found in task 4.1).
+- Snapshot compaction runs lazily inside the bootstrap endpoint
+  (`magpie-server::snapshot::ensure_current`), so the first bootstrap after a
+  10k-event stretch pays the fold. Move it to a background job triggered at
+  ingest once there is a job runner. Found in task 4.3.

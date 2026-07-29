@@ -3,6 +3,7 @@
 
 use magpie_core::event::Event;
 use magpie_core::ids::EventId;
+use magpie_core::state::BudgetState;
 use serde::{Deserialize, Serialize};
 
 /// `POST /v1/budgets/{id}/events` body: the client's pending events, in
@@ -35,5 +36,28 @@ pub struct PushResponse {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PullResponse {
     /// The events.
+    pub events: Vec<Event>,
+}
+
+/// The snapshot half of a bootstrap: the folded state as of `seq`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SnapshotBody {
+    /// The last server seq folded into `state`.
+    pub seq: u64,
+    /// The full budget state at that point (LWW losers already skipped,
+    /// same fold every client performs).
+    pub state: BudgetState,
+}
+
+/// `GET /v1/budgets/{id}/snapshot` response: latest snapshot (if the budget
+/// is big enough to have one) plus every event past it. A fresh device
+/// stores the snapshot and appends the tail instead of replaying the full
+/// log.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SnapshotResponse {
+    /// The snapshot, absent for small budgets (bootstrap = plain full pull).
+    pub snapshot: Option<SnapshotBody>,
+    /// Synced events with `seq >` the snapshot's (or all events when no
+    /// snapshot exists), ascending.
     pub events: Vec<Event>,
 }

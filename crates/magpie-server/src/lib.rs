@@ -8,8 +8,9 @@
 
 pub mod routes;
 pub mod seq;
+pub mod snapshot;
 
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::Router;
 use magpie_store::PostgresEventLog;
 
@@ -28,6 +29,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/v1/budgets/{id}/events",
             post(routes::events::push).get(routes::events::pull),
+        )
+        .route(
+            "/v1/budgets/{id}/snapshot",
+            get(routes::snapshot::bootstrap),
         )
         .with_state(state)
 }

@@ -107,7 +107,7 @@ the CLI against local SQLite.
   AC: e2e two-device test: divergent offline edits on both devices converge to
   identical `month_summary` on both after sync.
 
-- [ ] **4.3 Snapshot bootstrap endpoint**
+- [x] **4.3 Snapshot bootstrap endpoint**
   AC: fresh device bootstraps a 10k-event budget via snapshot + tail in < 2s locally.
 
 **Phase 4 exit criteria**: kill -9 the client mid-sync at any point; restart converges

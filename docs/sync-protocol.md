@@ -53,4 +53,19 @@ Each step is idempotent, so a client killed mid-round just repeats the round.
 
 ## GET /v1/budgets/{budget_id}/snapshot — bootstrap
 
-Arrives with ROADMAP task 4.3: latest snapshot + tail events.
+Response (`SnapshotResponse`):
+
+```json
+{ "snapshot": { "seq": 10005, "state": { /* serialized BudgetState */ } },
+  "events": [ /* events with seq > snapshot.seq, ascending */ ] }
+```
+
+- `snapshot` is `null` for budgets that have never crossed the compaction
+  threshold — bootstrap is then just a full pull.
+- Compaction is lazy: when this endpoint finds ≥ 10,000 events past the
+  latest snapshot it folds them (leniently, same LWW-loser skips as client
+  replay) and writes a new snapshot before answering
+  (`magpie-server::snapshot`, the only sanctioned compaction mechanism).
+- A fresh device (`budget join`, empty log, no cursor) calls this instead of
+  pulling: it stores the snapshot locally, appends the tail, and sets its
+  cursor to the highest seq seen. All later syncs are incremental pulls.

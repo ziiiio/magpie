@@ -2,6 +2,7 @@
 //! (group/category CRUD lives with budget structure in `budget.rs`).
 
 pub mod account;
+pub mod allocate;
 pub mod budget;
 pub mod report;
 pub mod txn;

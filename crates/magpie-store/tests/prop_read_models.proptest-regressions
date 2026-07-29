@@ -6,3 +6,4 @@
 # everyone who runs the test benefits from these saved cases.
 cc c2f118b6fc29c93322b9e447c11a73edadd4e59727fc28f9383a4c5ddf532788 # shrinks to ops = [Spend { cat_a: false, on_card: false, amount: 0, month_ix: 0, day: 1 }, UpdateAmount { ix: 0, amount: 0, month_ix: 1, day: 1 }]
 cc add637ed35097aee7082c7bf904b338608bb8ef918b416eaffce7f35de9b91c4 # shrinks to ops = [Spend { cat_a: false, on_card: false, amount: 0, month_ix: 2, day: 1 }, Allocate { cat_a: false, amount: 0, month_ix: 0 }, Delete { ix: 0 }, UpdateAmount { ix: 0, amount: 0, month_ix: 0, day: 1 }]
+cc 877bbdaec1a19c9b8017e0c590d34a09fbef3bee242ad626376b0bc5e4c78e11 # shrinks to ops = [Spend { cat_a: false, on_card: false, amount: 0, month_ix: 0, day: 1 }, Spend { cat_a: false, on_card: false, amount: 0, month_ix: 2, day: 1 }]

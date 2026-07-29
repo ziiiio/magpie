@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use clap::{Parser, Subcommand};
 
 use commands::account::AccountCmd;
+use commands::allocate::{AssignArgs, MoveArgs, RtaCmd};
 use commands::budget::{BudgetCmd, CategoryCmd, GroupCmd};
 use commands::report::ReportCmd;
 use commands::txn::TxnCmd;
@@ -48,6 +49,13 @@ enum Cmd {
     /// Transactions (add/edit/delete, splits, transfers, reconcile).
     #[command(subcommand)]
     Txn(TxnCmd),
+    /// Set a category's assigned amount for a month (absolute).
+    Assign(AssignArgs),
+    /// Move assigned money between categories (never changes RTA).
+    Move(MoveArgs),
+    /// Ready to Assign.
+    #[command(subcommand)]
+    Rta(RtaCmd),
     /// Reports.
     #[command(subcommand)]
     Report(ReportCmd),
@@ -62,6 +70,9 @@ async fn main() {
         Cmd::Group(cmd) => commands::budget::run_group(cmd, &cli.db).await,
         Cmd::Category(cmd) => commands::budget::run_category(cmd, &cli.db).await,
         Cmd::Txn(cmd) => commands::txn::run(cmd, &cli.db).await,
+        Cmd::Assign(args) => commands::allocate::run_assign(args, &cli.db).await,
+        Cmd::Move(args) => commands::allocate::run_move(args, &cli.db).await,
+        Cmd::Rta(cmd) => commands::allocate::run_rta(cmd, &cli.db).await,
         Cmd::Report(cmd) => commands::report::run(cmd, &cli.db).await,
     };
     if let Err(CliError(message)) = result {

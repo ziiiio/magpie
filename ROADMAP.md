@@ -87,7 +87,7 @@ no I/O deps in magpie-core (`cargo tree` check in CI).
   Add/edit/delete, splits, transfers, cleared/reconcile flow, amount parsing to cents.
   AC: e2e covers a transfer pair and a 3-leg split; reconcile emits adjustment txn.
 
-- [ ] **3.3 CLI: allocation UX**
+- [x] **3.3 CLI: allocation UX**
   Assign, move (two atomic `AllocationSet`s), month navigation, RTA display.
   AC: moving money never changes RTA (test); assigning changes RTA by exact amount.
 

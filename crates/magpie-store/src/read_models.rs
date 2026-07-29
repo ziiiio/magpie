@@ -438,8 +438,36 @@ async fn recompute_months_sqlite(
         .await?;
     }
     // Clamp: `from` may predate the current floor when the event that
-    // triggered this recompute removed the oldest month's data.
-    for month in from.max(first).range_inclusive(last) {
+    // triggered this recompute removed the oldest month's data. And the range
+    // can GROW past the previous end (a June event after data ended in
+    // April): gap months (May) have no rows yet, so extend the window back to
+    // the earliest month in [first, last] that rm_rta does not cover.
+    let mut effective_from = from.max(first);
+    let covered: std::collections::BTreeSet<String> =
+        sqlx::query("SELECT month FROM rm_rta WHERE budget_id = ?1")
+            .bind(&b)
+            .fetch_all(&mut **tx)
+            .await?
+            .into_iter()
+            .map(|row| row.get("month"))
+            .collect();
+    for month in first.range_inclusive(last) {
+        if !covered.contains(&month.to_string()) {
+            effective_from = effective_from.min(month);
+            break;
+        }
+    }
+    // Re-purge with the widened window so no stale row survives inside it.
+    for table in ["rm_month_summary", "rm_rta"] {
+        sqlx::query(&format!(
+            "DELETE FROM {table} WHERE budget_id = ?1 AND month >= ?2"
+        ))
+        .bind(&b)
+        .bind(effective_from.to_string())
+        .execute(&mut **tx)
+        .await?;
+    }
+    for month in effective_from.range_inclusive(last) {
         let summary = engine::month_summary(state, month).map_err(core_error_to_store)?;
         for row in &summary.rows {
             sqlx::query(

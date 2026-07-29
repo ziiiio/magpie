@@ -64,7 +64,7 @@ no I/O deps in magpie-core (`cargo tree` check in CI).
 
 ## Phase 2 — Persistence
 
-- [ ] **2.1 Event log (SQLite + Postgres)**
+- [x] **2.1 Event log (SQLite + Postgres)**
   Append/read APIs, dual migration sets, pending (`seq NULL`) support on SQLite.
   AC: e2e test appends 1k events on both engines and reads them back in order.
 

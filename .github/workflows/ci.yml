@@ -12,6 +12,22 @@ jobs:
   check:
     name: fmt + clippy + test
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: magpie
+          POSTGRES_PASSWORD: magpie
+          POSTGRES_DB: magpie
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U magpie -d magpie"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://magpie:magpie@localhost:5433/magpie
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned toolchain (rust-toolchain.toml)

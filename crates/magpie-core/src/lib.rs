@@ -10,12 +10,16 @@ pub mod event;
 pub mod ids;
 pub mod money;
 pub mod month;
+pub mod state;
+#[doc(hidden)]
+pub mod test_support;
+mod validate;
 
 pub use entities::{
     Account, AccountKind, Budget, Category, CategoryGroup, CategoryKind, ClearedStatus,
     MonthAllocation, Payee, Transaction,
 };
-pub use error::CoreError;
+pub use error::{CoreError, EntityKind};
 pub use event::{Event, EventKind};
 pub use ids::{
     AccountId, BudgetId, CategoryGroupId, CategoryId, DeviceId, EventId, EventIdGen, PayeeId,
@@ -23,3 +27,4 @@ pub use ids::{
 };
 pub use money::Money;
 pub use month::Month;
+pub use state::{BudgetState, Change, Changes};

@@ -31,7 +31,7 @@ Conventions:
   serde round-trip.
   AC: serde JSON round-trip property test for every `EventKind` variant.
 
-- [ ] **1.2 State application + validation**
+- [x] **1.2 State application + validation**
   `BudgetState::apply(event)` with tombstones, transfer-pair mirroring, split-sum and
   transfer-category validation.
   AC: invalid events return typed errors (never panic); transfer legs stay symmetric

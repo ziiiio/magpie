@@ -26,7 +26,7 @@ Conventions:
 
 ## Phase 1 — Domain core (the product)
 
-- [ ] **1.1 Entities + events**
+- [x] **1.1 Entities + events**
   Implement `entities.rs`, `event.rs` (full `EventKind` per ARCHITECTURE.md § 4),
   serde round-trip.
   AC: serde JSON round-trip property test for every `EventKind` variant.

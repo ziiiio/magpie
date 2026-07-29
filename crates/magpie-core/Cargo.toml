@@ -9,9 +9,11 @@ publish.workspace = true
 # rules). No I/O, no clock, no rand, no other workspace crate (not even as a
 # dev-dependency — magpie-lints polices this crate from its own tests).
 [dependencies]
+chrono = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
+proptest = { workspace = true }
 serde_json = { workspace = true }

@@ -4,12 +4,19 @@
 //! (see CLAUDE.md hard rule 2). All budget math (rollover, RTA, credit-card
 //! moves, overspending) lives here and nowhere else (hard rule 3).
 
+pub mod entities;
 pub mod error;
+pub mod event;
 pub mod ids;
 pub mod money;
 pub mod month;
 
+pub use entities::{
+    Account, AccountKind, Budget, Category, CategoryGroup, CategoryKind, ClearedStatus,
+    MonthAllocation, Payee, Transaction,
+};
 pub use error::CoreError;
+pub use event::{Event, EventKind};
 pub use ids::{
     AccountId, BudgetId, CategoryGroupId, CategoryId, DeviceId, EventId, EventIdGen, PayeeId,
     TransactionId,

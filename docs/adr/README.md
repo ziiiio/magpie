@@ -5,4 +5,6 @@ Required for: event-schema changes, invariant changes (ARCHITECTURE.md § 4/§ 5
 new runtime dependencies, feature flags. Keep each ADR short: context,
 decision, consequences.
 
-No ADRs yet.
+Index:
+- 0001 — "Magpie" is a placeholder name
+- 0002 — chrono (no default features) joins magpie-core's runtime deps

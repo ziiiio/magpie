@@ -36,7 +36,7 @@ magpie/
 ## Dependency rules (enforced by `cargo deny` + review)
 
 ```
-magpie-core      -> (nothing internal; serde, uuid, thiserror only)
+magpie-core      -> (nothing internal; serde, uuid, thiserror, chrono [no default features] only — ADR 0002)
 magpie-store     -> core
 magpie-sync      -> core
 magpie-import    -> core

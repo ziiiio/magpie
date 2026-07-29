@@ -107,6 +107,8 @@ struct SplitLegSpec {
 struct ExpectSpec {
     month: String,
     #[serde(default)]
+    rta: Option<i64>,
+    #[serde(default)]
     categories: BTreeMap<String, CategoryExpect>,
 }
 
@@ -272,6 +274,14 @@ fn run_scenario(path: &std::path::Path) {
 
     for expect in &scenario.expect {
         let month: Month = expect.month.parse().expect("expect month");
+        if let Some(rta) = expect.rta {
+            assert_eq!(
+                engine::rta(&state, month).unwrap(),
+                Money(rta),
+                "{}: rta in {month}",
+                path.display()
+            );
+        }
         for (key, want) in &expect.categories {
             let category = *keyed
                 .categories

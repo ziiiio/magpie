@@ -211,8 +211,15 @@ pub(crate) fn plan(state: &BudgetState, kind: &EventKind) -> Result<Plan, CoreEr
             })
         }
         EventKind::AllocationSet { category_id, .. } => {
-            if state.live_category(*category_id).is_none() {
+            let Some(category) = state.live_category(*category_id) else {
                 return Err(not_found(EntityKind::Category, category_id.0));
+            };
+            // Inflow IS Ready to Assign; assigning to it would leak money out
+            // of the conservation law (engine::rta module docs).
+            if matches!(category.kind, crate::entities::CategoryKind::Inflow) {
+                return Err(CoreError::AllocationToInflowForbidden {
+                    category_id: *category_id,
+                });
             }
             Ok(Plan::default())
         }

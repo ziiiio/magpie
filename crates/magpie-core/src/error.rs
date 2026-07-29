@@ -132,6 +132,14 @@ pub enum CoreError {
         transaction_id: crate::ids::TransactionId,
     },
 
+    /// Money cannot be assigned to an Inflow category — Inflow *is* Ready to
+    /// Assign; allocating to it would leak money out of the conservation law.
+    #[error("cannot allocate to inflow category {category_id}")]
+    AllocationToInflowForbidden {
+        /// The Inflow category targeted.
+        category_id: crate::ids::CategoryId,
+    },
+
     /// A payee cannot be merged into itself.
     #[error("payee {payee_id} cannot merge into itself")]
     SelfMerge {

@@ -1,0 +1,87 @@
+# RTA across three months: income in, assignments out, and a cash overspend
+# from July deducted from August's RTA (the reset side of golden 03).
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "inflow"
+group = "everyday"
+kind = "Inflow"
+
+[[categories]]
+key = "groceries"
+group = "everyday"
+
+[[categories]]
+key = "eating_out"
+group = "everyday"
+
+# July: 3000.00 income, assign 500 + 100, spend 300 groceries, 180 eating out
+# (overspending eating_out by 80.00).
+[[transactions]]
+account = "checking"
+date = "2026-07-01"
+amount = 300000
+category = "inflow"
+
+[[allocations]]
+category = "groceries"
+month = "2026-07"
+assigned = 50000
+
+[[allocations]]
+category = "eating_out"
+month = "2026-07"
+assigned = 10000
+
+[[transactions]]
+account = "checking"
+date = "2026-07-14"
+amount = -30000
+category = "groceries"
+
+[[transactions]]
+account = "checking"
+date = "2026-07-18"
+amount = -18000
+category = "eating_out"
+
+# August: 1000.00 income, assign another 200.00 to groceries.
+[[transactions]]
+account = "checking"
+date = "2026-08-01"
+amount = 100000
+category = "inflow"
+
+[[allocations]]
+category = "groceries"
+month = "2026-08"
+assigned = 20000
+
+[[expect]]
+month = "2026-07"
+rta = 240000 # 300000 - 60000
+
+[expect.categories.eating_out]
+available = -8000
+
+[[expect]]
+month = "2026-08"
+# 240000 + 100000 - 20000 - 8000 (July cash overspend hits August's RTA)
+rta = 312000
+
+[expect.categories.groceries]
+available = 40000
+
+[expect.categories.eating_out]
+available = 0
+
+[[expect]]
+month = "2026-09"
+# Nothing happens: RTA carries unchanged.
+rta = 312000

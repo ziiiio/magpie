@@ -42,7 +42,7 @@ Conventions:
   carryover with cash-overspend reset.
   AC: golden scenarios `01_basic_month`, `02_rollover`, `03_cash_overspend` pass.
 
-- [ ] **1.4 Engine: Ready to Assign**
+- [x] **1.4 Engine: Ready to Assign**
   Incremental RTA per § 5.
   AC: golden `04_rta_multi_month`; conservation-law property test
   (`sum(available) + rta == cash in budget accounts`) passes on random event streams.

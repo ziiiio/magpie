@@ -113,6 +113,16 @@ struct ExpectSpec {
     rta: Option<i64>,
     #[serde(default)]
     categories: BTreeMap<String, CategoryExpect>,
+    #[serde(default)]
+    accounts: BTreeMap<String, AccountExpect>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AccountExpect {
+    /// Working balance (cleared + uncleared) across all live transactions.
+    #[serde(default)]
+    balance: Option<i64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -281,11 +291,14 @@ fn run_scenario(path: &std::path::Path) {
         toml::from_str(&text).unwrap_or_else(|e| panic!("{}: bad scenario: {e}", path.display()));
     let (state, keyed) = build(&scenario);
 
+    // Assertions go through the query API (engine::queries) so the goldens
+    // exercise the same surface clients and read models consume.
     for expect in &scenario.expect {
         let month: Month = expect.month.parse().expect("expect month");
+        let summary = engine::month_summary(&state, month).unwrap();
         if let Some(rta) = expect.rta {
             assert_eq!(
-                engine::rta(&state, month).unwrap(),
+                summary.rta,
                 Money(rta),
                 "{}: rta in {month}",
                 path.display()
@@ -297,25 +310,33 @@ fn run_scenario(path: &std::path::Path) {
                 .get(key)
                 .unwrap_or_else(|| panic!("expect references unknown category {key:?}"));
             let ctx = format!("{}: {key} in {month}", path.display());
+            let row = summary
+                .rows
+                .iter()
+                .find(|row| row.category_id == category)
+                .unwrap_or_else(|| panic!("{ctx}: category missing from month_summary"));
             if let Some(assigned) = want.assigned {
-                assert_eq!(
-                    engine::carryover::assigned(&state, category, month),
-                    Money(assigned),
-                    "{ctx}: assigned"
-                );
+                assert_eq!(row.assigned, Money(assigned), "{ctx}: assigned");
             }
             if let Some(activity) = want.activity {
-                assert_eq!(
-                    engine::activity(&state, category, month).unwrap(),
-                    Money(activity),
-                    "{ctx}: activity"
-                );
+                assert_eq!(row.activity, Money(activity), "{ctx}: activity");
             }
             if let Some(available) = want.available {
+                assert_eq!(row.available, Money(available), "{ctx}: available");
+            }
+        }
+        for (key, want) in &expect.accounts {
+            let account = *keyed
+                .accounts
+                .get(key)
+                .unwrap_or_else(|| panic!("expect references unknown account {key:?}"));
+            let balance = engine::account_balance(&state, account).unwrap();
+            if let Some(total) = want.balance {
                 assert_eq!(
-                    engine::available(&state, category, month).unwrap(),
-                    Money(available),
-                    "{ctx}: available"
+                    balance.total().unwrap(),
+                    Money(total),
+                    "{}: {key} balance",
+                    path.display()
                 );
             }
         }

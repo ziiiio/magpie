@@ -1,0 +1,76 @@
+# A back-dated transaction (listed last, dated into July while August data
+# already exists) must shift July's activity, August's carryover, and both
+# months' summaries — replay order is event order, math order is date order.
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "inflow"
+group = "everyday"
+kind = "Inflow"
+
+[[categories]]
+key = "groceries"
+group = "everyday"
+
+[[transactions]]
+account = "checking"
+date = "2026-07-01"
+amount = 300000
+category = "inflow"
+
+[[allocations]]
+category = "groceries"
+month = "2026-07"
+assigned = 50000
+
+[[allocations]]
+category = "groceries"
+month = "2026-08"
+assigned = 10000
+
+[[transactions]]
+account = "checking"
+date = "2026-07-10"
+amount = -20000
+category = "groceries"
+
+[[transactions]]
+account = "checking"
+date = "2026-08-05"
+amount = -5000
+category = "groceries"
+
+# The back-dated event: applied last, dated 2026-07-02.
+[[transactions]]
+account = "checking"
+date = "2026-07-02"
+amount = -15000
+category = "groceries"
+
+[[expect]]
+month = "2026-07"
+rta = 250000
+
+[expect.categories.groceries]
+assigned = 50000
+activity = -35000
+available = 15000
+
+[[expect]]
+month = "2026-08"
+rta = 240000
+
+# Carryover reflects the back-dated July spend: 15000 + 10000 - 5000.
+[expect.categories.groceries]
+assigned = 10000
+activity = -5000
+available = 20000
+
+[expect.accounts.checking]
+balance = 260000

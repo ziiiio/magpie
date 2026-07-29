@@ -23,6 +23,15 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: test
         run: cargo test --workspace
+      - name: magpie-core purity (no I/O deps — Phase 1 exit criterion)
+        run: |
+          tree=$(cargo tree -p magpie-core -e normal --prefix none | awk '{print $1}' | sort -u)
+          for banned in tokio sqlx reqwest axum hyper rand getrandom; do
+            if echo "$tree" | grep -qx "$banned"; then
+              echo "magpie-core must not depend on $banned" >&2
+              exit 1
+            fi
+          done
 
   deny:
     name: cargo-deny

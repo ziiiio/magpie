@@ -53,7 +53,7 @@ Conventions:
   AC: golden `05_cc_basic`, `06_cc_overspend`, `07_cc_payment_transfer`;
   conservation law still holds with card accounts in the stream.
 
-- [ ] **1.6 Queries**
+- [x] **1.6 Queries**
   `month_summary`, `account_balance`, month-range iteration, back-dated transaction
   effects.
   AC: golden `08_backdated_txn` shows a past-dated event correctly shifting all

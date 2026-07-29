@@ -6,6 +6,6 @@ pub mod activity;
 pub mod carryover;
 pub mod rta;
 
-pub use activity::activity;
+pub use activity::{activity, unfunded_credit_overspending};
 pub use carryover::{available, carryover};
 pub use rta::rta;

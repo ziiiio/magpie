@@ -70,6 +70,9 @@ struct CategorySpec {
     group: String,
     #[serde(default)]
     kind: Option<String>,
+    /// Account key; required when `kind = "CreditCardPayment"`.
+    #[serde(default)]
+    account: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -176,7 +179,13 @@ fn build(scenario: &Scenario) -> (BudgetState, Keyed) {
         let kind = match spec.kind.as_deref() {
             None | Some("Standard") => CategoryKind::Standard,
             Some("Inflow") => CategoryKind::Inflow,
-            Some(other) => panic!("unknown category kind {other:?} (CC payment lands in 1.5)"),
+            Some("CreditCardPayment") => CategoryKind::CreditCardPayment {
+                account_id: keyed.accounts[spec
+                    .account
+                    .as_ref()
+                    .expect("CreditCardPayment category needs an account key")],
+            },
+            Some(other) => panic!("unknown category kind {other:?}"),
         };
         let category = Category {
             id: CategoryId(fresh_uuid()),

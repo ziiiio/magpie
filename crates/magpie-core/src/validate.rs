@@ -120,8 +120,13 @@ pub(crate) fn plan(state: &BudgetState, kind: &EventKind) -> Result<Plan, CoreEr
             Ok(Plan::default())
         }
         EventKind::CategoryUpdated { category } => {
-            if state.live_category(category.id).is_none() {
+            let Some(old) = state.live_category(category.id) else {
                 return Err(not_found(EntityKind::Category, category.id.0));
+            };
+            if old.kind != category.kind {
+                return Err(CoreError::CategoryKindImmutable {
+                    category_id: category.id,
+                });
             }
             check_category_refs(state, category)?;
             Ok(Plan::default())
@@ -136,8 +141,17 @@ pub(crate) fn plan(state: &BudgetState, kind: &EventKind) -> Result<Plan, CoreEr
             category_id,
             reassign_to,
         } => {
-            if state.live_category(*category_id).is_none() {
+            let Some(category) = state.live_category(*category_id) else {
                 return Err(not_found(EntityKind::Category, category_id.0));
+            };
+            // Lockstep lifecycle: a payment category leaves only with its
+            // (closed) card account.
+            if let crate::entities::CategoryKind::CreditCardPayment { account_id } = category.kind {
+                if state.accounts.get(&account_id).is_some_and(|a| !a.closed) {
+                    return Err(CoreError::PaymentCategoryDeletionForbidden {
+                        category_id: *category_id,
+                    });
+                }
             }
             if let Some(target) = reassign_to {
                 if target == category_id || state.live_category(*target).is_none() {
@@ -237,6 +251,11 @@ fn check_account(account: &crate::entities::Account) -> Result<(), CoreError> {
             account_id: account.id,
         });
     }
+    if account.kind == crate::entities::AccountKind::CreditCard && !account.on_budget {
+        return Err(CoreError::CardAccountMustBeOnBudget {
+            account_id: account.id,
+        });
+    }
     Ok(())
 }
 
@@ -256,12 +275,27 @@ fn check_category_refs(
     if !state.category_groups.contains_key(&category.group_id) {
         return Err(not_found(EntityKind::CategoryGroup, category.group_id.0));
     }
-    // CreditCardPayment pairing lifecycle (exactly one per card account,
-    // lockstep create/delete) is enforced in task 1.5; here we only require
-    // the referenced account to exist.
     if let crate::entities::CategoryKind::CreditCardPayment { account_id } = category.kind {
-        if !state.accounts.contains_key(&account_id) {
+        let Some(account) = state.accounts.get(&account_id) else {
             return Err(not_found(EntityKind::Account, account_id.0));
+        };
+        if account.kind != crate::entities::AccountKind::CreditCard {
+            return Err(CoreError::PaymentCategoryRequiresCardAccount {
+                category_id: category.id,
+            });
+        }
+        // Exactly one live payment category per card.
+        let duplicate = state.categories.values().any(|record| {
+            !record.deleted
+                && record.category.id != category.id
+                && matches!(
+                    record.category.kind,
+                    crate::entities::CategoryKind::CreditCardPayment { account_id: other }
+                        if other == account_id
+                )
+        });
+        if duplicate {
+            return Err(CoreError::DuplicatePaymentCategory { account_id });
         }
     }
     Ok(())
@@ -283,8 +317,19 @@ fn check_transaction(
         }
     }
     if let Some(category_id) = txn.category_id {
-        if state.live_category(category_id).is_none() {
+        let Some(category) = state.live_category(category_id) else {
             return Err(not_found(EntityKind::Category, category_id.0));
+        };
+        // Card credits raise the card balance, not cash; routing them to RTA
+        // would break the conservation law (engine::rta docs).
+        let on_card = matches!(
+            state.accounts.get(&txn.account_id),
+            Some(account) if account.kind == crate::entities::AccountKind::CreditCard
+        );
+        if on_card && matches!(category.kind, crate::entities::CategoryKind::Inflow) {
+            return Err(CoreError::CardInflowForbidden {
+                transaction_id: txn.id,
+            });
         }
     }
     if txn.parent_id.is_some() && txn.transfer_pair_id.is_some() {

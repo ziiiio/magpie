@@ -1,0 +1,70 @@
+# Paying the card: an on↔on transfer into the card account consumes the
+# payment envelope; nothing else in the budget moves.
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[accounts]]
+key = "card"
+kind = "CreditCard"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "inflow"
+group = "everyday"
+kind = "Inflow"
+
+[[categories]]
+key = "groceries"
+group = "everyday"
+
+[[categories]]
+key = "cc_payment"
+group = "everyday"
+kind = "CreditCardPayment"
+account = "card"
+
+[[transactions]]
+account = "checking"
+date = "2026-07-01"
+amount = 300000
+category = "inflow"
+
+[[allocations]]
+category = "groceries"
+month = "2026-07"
+assigned = 50000
+
+[[transactions]]
+account = "card"
+date = "2026-07-08"
+amount = -20000
+category = "groceries"
+
+# Pay 150.00 of the 200.00 card balance from checking.
+[[transactions]]
+account = "checking"
+date = "2026-07-25"
+amount = -15000
+transfer_to = "card"
+
+[[expect]]
+month = "2026-07"
+rta = 250000
+
+[expect.categories.groceries]
+available = 30000
+
+[expect.categories.cc_payment]
+# 20000 funded in, 15000 paid out.
+activity = 5000
+available = 5000
+
+[[expect]]
+month = "2026-08"
+
+[expect.categories.cc_payment]
+available = 5000

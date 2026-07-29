@@ -17,8 +17,8 @@ use magpie_core::money::Money;
 use magpie_core::month::Month;
 use magpie_core::state::BudgetState;
 use magpie_core::test_support::{
-    categorized_txn, on_budget_account, plain_txn, tracking_account, transfer_pair, two_categories,
-    ACC_A, ACC_B, TRACKING,
+    card_account, categorized_txn, on_budget_account, payment_category, plain_txn,
+    tracking_account, transfer_pair, two_categories, ACC_A, ACC_B, CARD, TRACKING,
 };
 use proptest::prelude::*;
 
@@ -49,6 +49,15 @@ enum Op {
         month_ix: u8,
         day: u32,
     },
+    /// Categorized spend on the credit card (may overspend the envelope).
+    CardSpend {
+        category_ix: u8,
+        amount: i64,
+        month_ix: u8,
+        day: u32,
+    },
+    /// Card payment: on↔on transfer checking → card, no category.
+    CardPayment { amount: i64, month_ix: u8, day: u32 },
 }
 
 const BASE_YEAR: u16 = 2026;
@@ -100,7 +109,7 @@ fn arb_op() -> impl Strategy<Value = Op> {
                 day
             }
         ),
-        (0u8..2, -100_000i64..-1, month_ix, day).prop_map(
+        (0u8..2, -100_000i64..-1, month_ix.clone(), day.clone()).prop_map(
             |(category_ix, amount, month_ix, day)| Op::TransferOut {
                 category_ix,
                 amount,
@@ -108,6 +117,19 @@ fn arb_op() -> impl Strategy<Value = Op> {
                 day
             }
         ),
+        (0u8..2, -150_000i64..-1, month_ix.clone(), day.clone()).prop_map(
+            |(category_ix, amount, month_ix, day)| Op::CardSpend {
+                category_ix,
+                amount,
+                month_ix,
+                day
+            }
+        ),
+        (1i64..100_000, month_ix, day).prop_map(|(amount, month_ix, day)| Op::CardPayment {
+            amount,
+            month_ix,
+            day
+        }),
     ]
 }
 
@@ -127,7 +149,13 @@ proptest! {
                 account: tracking_account(TRACKING, "Brokerage"),
             })
             .unwrap();
+        state
+            .apply_kind(&EventKind::AccountCreated {
+                account: card_account(CARD, "Visa"),
+            })
+            .unwrap();
         let (group, cat_a, cat_b) = two_categories();
+        let cc_payment = payment_category(group.id, CARD);
         let inflow = magpie_core::entities::Category {
             id: magpie_core::ids::CategoryId(magpie_core::test_support::fresh_uuid()),
             group_id: group.id,
@@ -136,10 +164,11 @@ proptest! {
             kind: CategoryKind::Inflow,
         };
         state.apply_kind(&EventKind::CategoryGroupCreated { group }).unwrap();
-        for category in [cat_a.clone(), cat_b.clone(), inflow.clone()] {
+        for category in [cat_a.clone(), cat_b.clone(), inflow.clone(), cc_payment.clone()] {
             state.apply_kind(&EventKind::CategoryCreated { category }).unwrap();
         }
         let cats = [cat_a.id, cat_b.id];
+        let envelopes = [cat_a.id, cat_b.id, cc_payment.id];
 
         for op in ops {
             match op {
@@ -178,19 +207,37 @@ proptest! {
                     state.apply_kind(&EventKind::TransactionCreated { transaction: leg_a }).unwrap();
                     state.apply_kind(&EventKind::TransactionCreated { transaction: leg_b }).unwrap();
                 }
+                Op::CardSpend { category_ix, amount, month_ix, day } => {
+                    let mut txn = categorized_txn(CARD, amount, cats[usize::from(category_ix)]);
+                    txn.date = date_of(month_ix, day);
+                    state.apply_kind(&EventKind::TransactionCreated { transaction: txn }).unwrap();
+                }
+                Op::CardPayment { amount, month_ix, day } => {
+                    let (mut leg_a, mut leg_b) = transfer_pair(ACC_A, CARD, -amount);
+                    leg_a.date = date_of(month_ix, day);
+                    leg_b.date = leg_a.date;
+                    state.apply_kind(&EventKind::TransactionCreated { transaction: leg_a }).unwrap();
+                    state.apply_kind(&EventKind::TransactionCreated { transaction: leg_b }).unwrap();
+                }
             }
         }
 
-        // Check every month from floor through one past the data range.
+        // Check every month from floor through one past the data range. With
+        // card accounts the identity reads (see engine::activity docs):
+        //   envelopes + rta + current-month unfunded credit overspend
+        //     == cash in NON-CARD on-budget accounts
+        // (card balances are liabilities budgeted via the payment category;
+        // the unfunded term exists only until the month rolls over).
         for ix in 0..=3u8 {
             let month = month_of(ix);
             let mut envelope_sum = Money::ZERO;
-            for cat in cats {
+            for cat in envelopes {
                 envelope_sum = envelope_sum
                     .checked_add(engine::available(&state, cat, month).unwrap())
                     .unwrap();
             }
             let rta = engine::rta(&state, month).unwrap();
+            let unfunded = engine::unfunded_credit_overspending(&state, month).unwrap();
             let cash = Money::checked_sum(
                 state
                     .transactions
@@ -198,19 +245,26 @@ proptest! {
                     .filter(|r| !r.deleted)
                     .map(|r| &r.transaction)
                     .filter(|t| {
-                        state.is_on_budget(t.account_id) == Some(true)
+                        let account = &state.accounts[&t.account_id];
+                        account.on_budget
+                            && account.kind != magpie_core::entities::AccountKind::CreditCard
                             && Month::from_date(t.date) <= month
                     })
                     .map(|t| t.amount),
             )
             .unwrap();
             prop_assert_eq!(
-                envelope_sum.checked_add(rta).unwrap(),
+                envelope_sum
+                    .checked_add(rta)
+                    .unwrap()
+                    .checked_add(unfunded)
+                    .unwrap(),
                 cash,
-                "conservation broke in {}: envelopes {} + rta {} != cash {}",
+                "conservation broke in {}: envelopes {} + rta {} + unfunded {} != cash {}",
                 month,
                 envelope_sum,
                 rta,
+                unfunded,
                 cash
             );
         }

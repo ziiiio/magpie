@@ -23,6 +23,8 @@ pub const ACC_A: AccountId = AccountId(Uuid::from_u128(0xA001));
 pub const ACC_B: AccountId = AccountId(Uuid::from_u128(0xA002));
 /// Fixed id: an off-budget tracking account.
 pub const TRACKING: AccountId = AccountId(Uuid::from_u128(0xA003));
+/// Fixed id: an on-budget credit-card account.
+pub const CARD: AccountId = AccountId(Uuid::from_u128(0xA004));
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(0x1000_0000);
 
@@ -59,6 +61,30 @@ pub fn tracking_account(id: AccountId, name: &str) -> Account {
         kind: AccountKind::Tracking,
         on_budget: false,
         closed: false,
+    }
+}
+
+/// An on-budget credit-card account with the given id.
+#[must_use]
+pub fn card_account(id: AccountId, name: &str) -> Account {
+    Account {
+        id,
+        name: name.to_owned(),
+        kind: AccountKind::CreditCard,
+        on_budget: true,
+        closed: false,
+    }
+}
+
+/// The payment category paired with `card`, in `group`.
+#[must_use]
+pub fn payment_category(group: CategoryGroupId, card: AccountId) -> Category {
+    Category {
+        id: CategoryId(fresh_uuid()),
+        group_id: group,
+        name: "Card Payment".to_owned(),
+        hidden: false,
+        kind: CategoryKind::CreditCardPayment { account_id: card },
     }
 }
 

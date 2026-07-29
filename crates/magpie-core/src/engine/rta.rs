@@ -24,7 +24,7 @@ use crate::month::Month;
 use crate::state::BudgetState;
 
 use super::activity;
-use super::carryover::{available, earliest_month};
+use super::carryover::earliest_month;
 
 /// Ready to Assign at the end of `month`.
 ///
@@ -75,8 +75,12 @@ pub fn total_assigned(state: &BudgetState, month: Month) -> Result<Money, CoreEr
     )
 }
 
-/// Sum of negative availables that reset at the end of `month` — standard
-/// categories only: credit-card payment debt rolls forward instead.
+/// Sum of negative availables that reset at the end of `month` AND hit the
+/// next month's RTA — the cash-attributed portion only. The credit-attributed
+/// portion (up to each category's card spending) is card debt: it resets too
+/// but never touches RTA (ARCHITECTURE § 5; CLAUDE.md "things agents get
+/// wrong"). CreditCardPayment categories are excluded entirely: their debt
+/// rolls forward.
 ///
 /// # Errors
 /// [`CoreError::MoneyOverflow`] on sum overflow.
@@ -85,10 +89,8 @@ pub fn cash_overspending(state: &BudgetState, month: Month) -> Result<Money, Cor
         .collect::<Vec<_>>();
     let mut total = Money::ZERO;
     for id in standard {
-        let avail = available(state, id, month)?;
-        if avail.is_negative() {
-            total = total.checked_add(avail)?;
-        }
+        let cash_portion = super::activity::cash_overspend_portion(state, id, month)?;
+        total = total.checked_sub(cash_portion)?;
     }
     Ok(total)
 }

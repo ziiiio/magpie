@@ -1,0 +1,69 @@
+# Credit overspending: only the funded portion moves to the payment category;
+# the unfunded remainder is card debt. At rollover the envelope resets WITHOUT
+# hitting RTA (unlike cash overspending, golden 04).
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[accounts]]
+key = "card"
+kind = "CreditCard"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "inflow"
+group = "everyday"
+kind = "Inflow"
+
+[[categories]]
+key = "eating_out"
+group = "everyday"
+
+[[categories]]
+key = "cc_payment"
+group = "everyday"
+kind = "CreditCardPayment"
+account = "card"
+
+[[transactions]]
+account = "checking"
+date = "2026-07-01"
+amount = 300000
+category = "inflow"
+
+[[allocations]]
+category = "eating_out"
+month = "2026-07"
+assigned = 10000
+
+# 180.00 on the card against a 100.00 envelope: 100 funded, 80 card debt.
+[[transactions]]
+account = "card"
+date = "2026-07-18"
+amount = -18000
+category = "eating_out"
+
+[[expect]]
+month = "2026-07"
+rta = 290000
+
+[expect.categories.eating_out]
+available = -8000
+
+[expect.categories.cc_payment]
+activity = 10000
+available = 10000
+
+[[expect]]
+month = "2026-08"
+# Credit overspend does NOT deduct from RTA (contrast golden 04's cash case).
+rta = 290000
+
+[expect.categories.eating_out]
+available = 0
+
+[expect.categories.cc_payment]
+available = 10000

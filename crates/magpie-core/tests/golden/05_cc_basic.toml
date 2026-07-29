@@ -1,0 +1,59 @@
+# Fully funded credit-card spending: the spend leaves the envelope and lands
+# in the payment category; RTA never notices.
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[accounts]]
+key = "card"
+kind = "CreditCard"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "inflow"
+group = "everyday"
+kind = "Inflow"
+
+[[categories]]
+key = "groceries"
+group = "everyday"
+
+[[categories]]
+key = "cc_payment"
+group = "everyday"
+kind = "CreditCardPayment"
+account = "card"
+
+[[transactions]]
+account = "checking"
+date = "2026-07-01"
+amount = 300000
+category = "inflow"
+
+[[allocations]]
+category = "groceries"
+month = "2026-07"
+assigned = 50000
+
+# 120.00 groceries on the card — fully funded by the envelope.
+[[transactions]]
+account = "card"
+date = "2026-07-10"
+amount = -12000
+category = "groceries"
+
+[[expect]]
+month = "2026-07"
+rta = 250000
+
+[expect.categories.groceries]
+assigned = 50000
+activity = -12000
+available = 38000
+
+[expect.categories.cc_payment]
+activity = 12000
+available = 12000

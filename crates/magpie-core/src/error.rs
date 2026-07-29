@@ -140,6 +140,52 @@ pub enum CoreError {
         category_id: crate::ids::CategoryId,
     },
 
+    /// Credit-card accounts participate in budgeting (their spending funds
+    /// the payment category); they cannot be off-budget.
+    #[error("credit-card account {account_id} must be on-budget")]
+    CardAccountMustBeOnBudget {
+        /// The offending account.
+        account_id: crate::ids::AccountId,
+    },
+
+    /// Each credit-card account has exactly one payment category.
+    #[error("card account {account_id} already has a payment category")]
+    DuplicatePaymentCategory {
+        /// The card account.
+        account_id: crate::ids::AccountId,
+    },
+
+    /// A `CreditCardPayment` category must reference a credit-card account.
+    #[error("payment category {category_id} must reference a credit-card account")]
+    PaymentCategoryRequiresCardAccount {
+        /// The offending category.
+        category_id: crate::ids::CategoryId,
+    },
+
+    /// Payment categories live in lockstep with their card account: they can
+    /// only be deleted once the account is closed.
+    #[error("payment category {category_id} cannot be deleted while its card account is open")]
+    PaymentCategoryDeletionForbidden {
+        /// The offending category.
+        category_id: crate::ids::CategoryId,
+    },
+
+    /// A category's kind is immutable after creation.
+    #[error("category {category_id} cannot change kind")]
+    CategoryKindImmutable {
+        /// The category being updated.
+        category_id: crate::ids::CategoryId,
+    },
+
+    /// Card transactions cannot be categorized to Inflow: card credits raise
+    /// the card balance, not cash, so routing them to RTA would break the
+    /// conservation law.
+    #[error("card transaction {transaction_id} cannot be categorized to Inflow")]
+    CardInflowForbidden {
+        /// The offending transaction.
+        transaction_id: crate::ids::TransactionId,
+    },
+
     /// A payee cannot be merged into itself.
     #[error("payee {payee_id} cannot merge into itself")]
     SelfMerge {

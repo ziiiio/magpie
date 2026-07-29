@@ -47,7 +47,7 @@ Conventions:
   AC: golden `04_rta_multi_month`; conservation-law property test
   (`sum(available) + rta == cash in budget accounts`) passes on random event streams.
 
-- [ ] **1.5 Engine: credit cards**
+- [x] **1.5 Engine: credit cards**
   Payment-category pairing lifecycle + funded-portion moves + credit overspend
   rollforward.
   AC: golden `05_cc_basic`, `06_cc_overspend`, `07_cc_payment_transfer`;

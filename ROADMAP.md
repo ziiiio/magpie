@@ -79,7 +79,7 @@ no I/O deps in magpie-core (`cargo tree` check in CI).
 
 ## Phase 3 — Reference client (single device)
 
-- [ ] **3.1 CLI: budget/account/category CRUD**
+- [x] **3.1 CLI: budget/account/category CRUD**
   AC: e2e script creates a budget, accounts, category groups; `report month` renders
   a month summary table matching a golden scenario.
 

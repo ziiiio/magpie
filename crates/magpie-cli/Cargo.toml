@@ -6,7 +6,12 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+chrono = { workspace = true }
+clap = { workspace = true }
 magpie-core = { workspace = true }
+magpie-import = { workspace = true }
 magpie-store = { workspace = true }
 magpie-sync = { workspace = true }
-magpie-import = { workspace = true }
+sqlx = { workspace = true }
+tokio = { workspace = true }
+uuid = { workspace = true, features = ["v7"] }

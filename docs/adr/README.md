@@ -9,3 +9,4 @@ Index:
 - 0001 — "Magpie" is a placeholder name
 - 0002 — chrono (no default features) joins magpie-core's runtime deps
 - 0003 — sqlx + tokio become magpie-store's runtime deps
+- 0004 — clap (derive) + uuid v7 generation in magpie-cli

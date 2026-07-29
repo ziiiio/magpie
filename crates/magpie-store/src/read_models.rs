@@ -413,22 +413,30 @@ async fn recompute_months_sqlite(
         .execute(&mut **tx)
         .await?;
     let Some((first, last)) = engine::month_range(state) else {
+        // No month data left at all: every derived row is stale.
+        for table in ["rm_month_summary", "rm_rta"] {
+            sqlx::query(&format!("DELETE FROM {table} WHERE budget_id = ?1"))
+                .bind(&b)
+                .execute(&mut **tx)
+                .await?;
+        }
         return Ok(());
     };
-    // Months can fall off the FRONT of the range too (a transaction moved or
-    // deleted): purge rows older than the current floor or they linger as
-    // stale zeros that a rebuild would not produce.
+    // The data range can shrink at BOTH ends (a transaction moved or
+    // deleted): purge rows outside [first, last] or they linger as stale
+    // zeros that a rebuild would not produce.
     let first_str = first.to_string();
-    sqlx::query("DELETE FROM rm_month_summary WHERE budget_id = ?1 AND month < ?2")
+    let last_str = last.to_string();
+    for table in ["rm_month_summary", "rm_rta"] {
+        sqlx::query(&format!(
+            "DELETE FROM {table} WHERE budget_id = ?1 AND (month < ?2 OR month > ?3)"
+        ))
         .bind(&b)
         .bind(&first_str)
+        .bind(&last_str)
         .execute(&mut **tx)
         .await?;
-    sqlx::query("DELETE FROM rm_rta WHERE budget_id = ?1 AND month < ?2")
-        .bind(&b)
-        .bind(&first_str)
-        .execute(&mut **tx)
-        .await?;
+    }
     // Clamp: `from` may predate the current floor when the event that
     // triggered this recompute removed the oldest month's data.
     for month in from.max(first).range_inclusive(last) {

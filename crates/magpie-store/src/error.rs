@@ -39,4 +39,8 @@ pub enum StoreError {
         /// The column that failed to parse.
         column: &'static str,
     },
+
+    /// The engine failed while computing derived read-model rows.
+    #[error("projection error: {0}")]
+    Projection(#[from] magpie_core::CoreError),
 }

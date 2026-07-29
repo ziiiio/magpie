@@ -68,7 +68,7 @@ no I/O deps in magpie-core (`cargo tree` check in CI).
   Append/read APIs, dual migration sets, pending (`seq NULL`) support on SQLite.
   AC: e2e test appends 1k events on both engines and reads them back in order.
 
-- [ ] **2.2 Read models + rebuild**
+- [x] **2.2 Read models + rebuild**
   Incremental projection of `Changes`; `rebuild()` drop-and-replay.
   AC: property test `incremental == rebuild` on randomized streams against SQLite;
   `scripts/rebuild-readmodels.sh` works on dev Postgres.

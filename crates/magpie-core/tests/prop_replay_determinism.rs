@@ -216,8 +216,9 @@ impl Shadow {
             Change::CategoryUpserted(r) => {
                 self.categories.insert(r.category.id, r.clone());
             }
-            Change::TransactionUpserted(r) => {
-                self.transactions.insert(r.transaction.id, r.clone());
+            Change::TransactionUpserted { record, .. } => {
+                self.transactions
+                    .insert(record.transaction.id, (**record).clone());
             }
             Change::AllocationSet {
                 category_id,

@@ -766,7 +766,9 @@ dependencies = [
 name = "magpie-store"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "magpie-core",
+ "proptest",
  "serde_json",
  "sqlx",
  "thiserror",

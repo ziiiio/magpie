@@ -104,7 +104,15 @@ pub enum Change {
     CategoryUpserted(CategoryRecord),
     /// A transaction was created/updated/tombstoned (incl. mirrored transfer
     /// legs, cascade deletions, and re-pointed transactions).
-    TransactionUpserted(TransactionRecord),
+    TransactionUpserted {
+        /// The full new row.
+        record: Box<TransactionRecord>,
+        /// The pre-event row when this upsert modified an existing one
+        /// (updates, mirrors, tombstones, re-points); `None` for creations.
+        /// Read-model projection uses it to find months/accounts/categories
+        /// whose derived rows need recomputation.
+        previous: Option<Box<TransactionRecord>>,
+    },
     /// An absolute allocation was set.
     AllocationSet {
         /// The category assigned to.
@@ -220,8 +228,12 @@ impl BudgetState {
                 }
                 for record in self.transactions.values_mut() {
                     if !record.deleted && record.transaction.payee_id == Some(*payee_id) {
+                        let previous = Box::new(record.clone());
                         record.transaction.payee_id = Some(*into);
-                        out.push(Change::TransactionUpserted(record.clone()));
+                        out.push(Change::TransactionUpserted {
+                            record: Box::new(record.clone()),
+                            previous: Some(previous),
+                        });
                     }
                 }
             }
@@ -256,8 +268,12 @@ impl BudgetState {
                 // deleted categories when it computes month summaries (1.3+).
                 for record in self.transactions.values_mut() {
                     if !record.deleted && record.transaction.category_id == Some(*category_id) {
+                        let previous = Box::new(record.clone());
                         record.transaction.category_id = *reassign_to;
-                        out.push(Change::TransactionUpserted(record.clone()));
+                        out.push(Change::TransactionUpserted {
+                            record: Box::new(record.clone()),
+                            previous: Some(previous),
+                        });
                     }
                 }
             }
@@ -267,17 +283,24 @@ impl BudgetState {
                     transaction: transaction.clone(),
                     deleted: false,
                 };
-                self.transactions.insert(transaction.id, record.clone());
-                out.push(Change::TransactionUpserted(record));
+                let previous = self.transactions.insert(transaction.id, record.clone());
+                out.push(Change::TransactionUpserted {
+                    record: Box::new(record),
+                    previous: previous.map(Box::new),
+                });
                 // Mirror to the transfer pair, if the plan computed one.
                 if let Some(mirror) = plan.mirror {
                     let record = TransactionRecord {
                         transaction: mirror,
                         deleted: false,
                     };
-                    self.transactions
+                    let previous = self
+                        .transactions
                         .insert(record.transaction.id, record.clone());
-                    out.push(Change::TransactionUpserted(record));
+                    out.push(Change::TransactionUpserted {
+                        record: Box::new(record),
+                        previous: previous.map(Box::new),
+                    });
                 }
             }
             EventKind::TransactionDeleted { transaction_id } => {
@@ -285,8 +308,12 @@ impl BudgetState {
                 // its transfer pair, and (for split parents) all live legs.
                 for id in &plan.tombstones {
                     if let Some(record) = self.transactions.get_mut(id) {
+                        let previous = Box::new(record.clone());
                         record.deleted = true;
-                        out.push(Change::TransactionUpserted(record.clone()));
+                        out.push(Change::TransactionUpserted {
+                            record: Box::new(record.clone()),
+                            previous: Some(previous),
+                        });
                     }
                 }
                 debug_assert!(plan.tombstones.contains(transaction_id));

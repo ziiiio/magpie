@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Drop + replay read models on the dev db.
-# Implemented in ROADMAP task 2.2 (read models + rebuild); fails loudly until then.
+# Drop + replay read models for every budget on the dev db (ROADMAP 2.2).
+# Prerequisite: docker compose up -d db
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
-echo "rebuild-readmodels: not implemented until ROADMAP task 2.2" >&2
-exit 1
+exec cargo run -p magpie-store --bin rebuild-readmodels "$@"

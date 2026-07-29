@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc c2f118b6fc29c93322b9e447c11a73edadd4e59727fc28f9383a4c5ddf532788 # shrinks to ops = [Spend { cat_a: false, on_card: false, amount: 0, month_ix: 0, day: 1 }, UpdateAmount { ix: 0, amount: 0, month_ix: 1, day: 1 }]

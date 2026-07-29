@@ -84,10 +84,32 @@ pub struct BudgetState {
     pub categories: BTreeMap<CategoryId, CategoryRecord>,
     /// Transactions by id, with tombstones.
     pub transactions: BTreeMap<TransactionId, TransactionRecord>,
-    /// Latest absolute assignment per (category, month).
+    /// Latest absolute assignment per (category, month). Serialized as an
+    /// entry list: struct keys are not representable as JSON object keys,
+    /// and snapshots (task 2.3) serialize the whole state to JSON.
+    #[serde(with = "allocations_as_entries")]
     pub allocations: BTreeMap<AllocationKey, Money>,
     /// Budget settings, if a `BudgetSettingsUpdated` has been applied.
     pub settings: Option<BudgetSettings>,
+}
+
+mod allocations_as_entries {
+    use super::{AllocationKey, BTreeMap, Money};
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub(super) fn serialize<S: Serializer>(
+        map: &BTreeMap<AllocationKey, Money>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(map.iter())
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<BTreeMap<AllocationKey, Money>, D::Error> {
+        let entries = Vec::<(AllocationKey, Money)>::deserialize(deserializer)?;
+        Ok(entries.into_iter().collect())
+    }
 }
 
 /// What one event application changed, for incremental read-model projection.

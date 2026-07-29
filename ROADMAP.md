@@ -73,7 +73,7 @@ no I/O deps in magpie-core (`cargo tree` check in CI).
   AC: property test `incremental == rebuild` on randomized streams against SQLite;
   `scripts/rebuild-readmodels.sh` works on dev Postgres.
 
-- [ ] **2.3 Snapshotting**
+- [x] **2.3 Snapshotting**
   Serialize `BudgetState` snapshot + tail replay bootstrap.
   AC: bootstrap from snapshot equals full replay (test with 10k+ event fixture).
 

@@ -10,3 +10,6 @@ One bullet per item: what was found, where, and why it was out of scope.
   exit criterion "magpie-core line coverage ≥ 90 %" is verified, not assumed.
   Found while closing Phase 1 (task 1.6); no coverage tooling was available in
   the build environment.
+- v1 server trusts client-validated event logs on ingest (no server-side
+  replay validation) and uses a single shared bearer token from MAGPIE_TOKEN.
+  Revisit both before any multi-tenant exposure (ADR 0005; found in task 4.1).

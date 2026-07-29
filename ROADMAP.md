@@ -96,7 +96,7 @@ the CLI against local SQLite.
 
 ## Phase 4 — Sync
 
-- [ ] **4.1 Server: auth + event ingest**
+- [x] **4.1 Server: auth + event ingest**
   Token auth, `POST events` with idempotent seq assignment (advisory lock),
   `GET events?since_seq`.
   AC: concurrent pushes from two simulated devices interleave with no seq gaps/dupes

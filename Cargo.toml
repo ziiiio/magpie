@@ -12,9 +12,12 @@ publish = false
 # Shared dependency versions. Members inherit with `foo = { workspace = true }`.
 # Adding a new runtime dependency requires an ADR (see CLAUDE.md hard rule 7).
 [workspace.dependencies]
+axum = "0.8"
 chrono = { version = "0.4", default-features = false, features = ["serde"] }
 clap = { version = "4", features = ["derive"] }
+http-body-util = "0.1"
 proptest = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sqlx = { version = "0.8", default-features = false, features = [
@@ -28,6 +31,7 @@ sqlx = { version = "0.8", default-features = false, features = [
 ] }
 thiserror = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+tower = { version = "0.5", features = ["util"] }
 toml = "0.8"
 uuid = { version = "1", features = ["serde"] }
 

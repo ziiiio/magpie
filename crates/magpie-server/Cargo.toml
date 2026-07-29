@@ -6,6 +6,17 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+axum = { workspace = true }
 magpie-core = { workspace = true }
 magpie-store = { workspace = true }
 magpie-sync = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true }
+tokio = { workspace = true, features = ["net"] }
+uuid = { workspace = true }
+
+[dev-dependencies]
+http-body-util = { workspace = true }
+tower = { workspace = true }
+uuid = { workspace = true, features = ["v4", "v7"] }

@@ -76,6 +76,18 @@ impl Month {
         }
     }
 
+    /// The month a civil date falls in.
+    #[must_use]
+    pub fn from_date(date: chrono::NaiveDate) -> Month {
+        use chrono::Datelike;
+        Month {
+            // NaiveDate years fit u16 for all supported budget data; clamp
+            // negatives defensively rather than panic (core never panics).
+            year: u16::try_from(date.year()).unwrap_or(0),
+            month: u8::try_from(date.month()).unwrap_or(1),
+        }
+    }
+
     /// Iterate months from `self` through `last` inclusive; empty if
     /// `last < self`.
     pub fn range_inclusive(self, last: Month) -> impl Iterator<Item = Month> {

@@ -4,6 +4,7 @@
 //! (see CLAUDE.md hard rule 2). All budget math (rollover, RTA, credit-card
 //! moves, overspending) lives here and nowhere else (hard rule 3).
 
+pub mod engine;
 pub mod entities;
 pub mod error;
 pub mod event;

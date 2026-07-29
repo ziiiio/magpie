@@ -37,7 +37,7 @@ Conventions:
   AC: invalid events return typed errors (never panic); transfer legs stay symmetric
   under a property test.
 
-- [ ] **1.3 Engine: activity + carryover**
+- [x] **1.3 Engine: activity + carryover**
   Monthly activity per category (incl. splits, on/off-budget transfer rules) and
   carryover with cash-overspend reset.
   AC: golden scenarios `01_basic_month`, `02_rollover`, `03_cash_overspend` pass.

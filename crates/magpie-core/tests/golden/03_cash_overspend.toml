@@ -1,0 +1,42 @@
+# Cash overspending does NOT roll forward: the category resets to zero at the
+# month boundary (the deduction from next month's RTA is golden 04, task 1.4).
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "eating_out"
+group = "everyday"
+
+[[allocations]]
+category = "eating_out"
+month = "2026-07"
+assigned = 10000
+
+# Spend 180.00 against a 100.00 envelope: available goes to -8000.
+[[transactions]]
+account = "checking"
+date = "2026-07-18"
+amount = -18000
+category = "eating_out"
+
+[[expect]]
+month = "2026-07"
+
+[expect.categories.eating_out]
+assigned = 10000
+activity = -18000
+available = -8000
+
+[[expect]]
+month = "2026-08"
+
+# The negative available resets: carryover is 0, not -8000.
+[expect.categories.eating_out]
+assigned = 0
+activity = 0
+available = 0

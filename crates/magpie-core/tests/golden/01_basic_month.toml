@@ -1,0 +1,68 @@
+# One month of ordinary budgeting: allocations, a plain spend, a split, and an
+# on↔on transfer that must not touch any category.
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[accounts]]
+key = "savings"
+kind = "Savings"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "groceries"
+group = "everyday"
+
+[[categories]]
+key = "eating_out"
+group = "everyday"
+
+[[allocations]]
+category = "groceries"
+month = "2026-07"
+assigned = 50000
+
+[[allocations]]
+category = "eating_out"
+month = "2026-07"
+assigned = 20000
+
+# Plain categorized spend.
+[[transactions]]
+account = "checking"
+date = "2026-07-05"
+amount = -12050
+category = "groceries"
+
+# Split: 80.00 at the supermarket = 65.00 groceries + 15.00 eating out.
+[[transactions]]
+account = "checking"
+date = "2026-07-12"
+amount = -8000
+split = [
+    { category = "groceries", amount = -6500 },
+    { category = "eating_out", amount = -1500 },
+]
+
+# On-budget → on-budget transfer: no category, must move no envelope money.
+[[transactions]]
+account = "checking"
+date = "2026-07-20"
+amount = -100000
+transfer_to = "savings"
+
+[[expect]]
+month = "2026-07"
+
+[expect.categories.groceries]
+assigned = 50000
+activity = -18550
+available = 31450
+
+[expect.categories.eating_out]
+assigned = 20000
+activity = -1500
+available = 18500

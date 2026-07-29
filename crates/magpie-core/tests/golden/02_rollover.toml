@@ -1,0 +1,61 @@
+# Positive leftovers roll forward across the year boundary; assignment in the
+# new month stacks on top of the carryover.
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "groceries"
+group = "everyday"
+
+[[allocations]]
+category = "groceries"
+month = "2025-12"
+assigned = 50000
+
+[[allocations]]
+category = "groceries"
+month = "2026-01"
+assigned = 30000
+
+[[transactions]]
+account = "checking"
+date = "2025-12-15"
+amount = -30000
+category = "groceries"
+
+[[transactions]]
+account = "checking"
+date = "2026-01-10"
+amount = -20000
+category = "groceries"
+
+[[expect]]
+month = "2025-12"
+
+[expect.categories.groceries]
+assigned = 50000
+activity = -30000
+available = 20000
+
+[[expect]]
+month = "2026-01"
+
+# carryover 20000 + assigned 30000 + activity -20000
+[expect.categories.groceries]
+assigned = 30000
+activity = -20000
+available = 30000
+
+[[expect]]
+month = "2026-02"
+
+# Nothing assigned or spent: the leftover keeps rolling.
+[expect.categories.groceries]
+assigned = 0
+activity = 0
+available = 30000

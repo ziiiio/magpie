@@ -1,0 +1,319 @@
+//! Golden budget-math scenario runner (CLAUDE.md testing policy).
+//!
+//! Each `tests/golden/NN_*.toml` file declares entities by string key, a list
+//! of allocations/transactions, and per-month expectations. The runner builds
+//! the events, folds them through `BudgetState`, computes engine outputs, and
+//! asserts every expectation. Run with `cargo test -p magpie-core golden`.
+//!
+//! Scenario format (all money in integer minor units):
+//! ```toml
+//! [[accounts]]      # key, kind (Checking|Savings|Cash|CreditCard|Tracking)
+//! [[category_groups]] # key
+//! [[categories]]    # key, group, kind (Standard|Inflow) — CC payment in 1.5
+//! [[allocations]]   # category, month = "YYYY-MM", assigned
+//! [[transactions]]  # account, date = "YYYY-MM-DD", then ONE of:
+//!                   #   amount (+ optional category)
+//!                   #   split = [{ category, amount }, ...]
+//!                   #   transfer_to = "<account key>" + amount (+ category
+//!                   #     when the far side is off-budget)
+//! [[expect]]        # month, then [expect.categories.<key>] blocks with any
+//!                   # of assigned / activity / available
+//! ```
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use chrono::NaiveDate;
+use magpie_core::engine;
+use magpie_core::entities::{Account, AccountKind, Category, CategoryGroup, CategoryKind};
+use magpie_core::event::EventKind;
+use magpie_core::ids::{AccountId, CategoryGroupId, CategoryId, TransactionId};
+use magpie_core::money::Money;
+use magpie_core::month::Month;
+use magpie_core::state::BudgetState;
+use magpie_core::test_support::fresh_uuid;
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Scenario {
+    #[serde(default)]
+    accounts: Vec<AccountSpec>,
+    #[serde(default)]
+    category_groups: Vec<GroupSpec>,
+    #[serde(default)]
+    categories: Vec<CategorySpec>,
+    #[serde(default)]
+    allocations: Vec<AllocationSpec>,
+    #[serde(default)]
+    transactions: Vec<TxnSpec>,
+    expect: Vec<ExpectSpec>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AccountSpec {
+    key: String,
+    kind: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GroupSpec {
+    key: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CategorySpec {
+    key: String,
+    group: String,
+    #[serde(default)]
+    kind: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AllocationSpec {
+    category: String,
+    month: String,
+    assigned: i64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TxnSpec {
+    account: String,
+    date: String,
+    #[serde(default)]
+    amount: Option<i64>,
+    #[serde(default)]
+    category: Option<String>,
+    #[serde(default)]
+    split: Vec<SplitLegSpec>,
+    #[serde(default)]
+    transfer_to: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SplitLegSpec {
+    category: String,
+    amount: i64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ExpectSpec {
+    month: String,
+    #[serde(default)]
+    categories: BTreeMap<String, CategoryExpect>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CategoryExpect {
+    #[serde(default)]
+    assigned: Option<i64>,
+    #[serde(default)]
+    activity: Option<i64>,
+    #[serde(default)]
+    available: Option<i64>,
+}
+
+struct Keyed {
+    accounts: BTreeMap<String, AccountId>,
+    categories: BTreeMap<String, CategoryId>,
+}
+
+fn account_kind(name: &str) -> AccountKind {
+    match name {
+        "Checking" => AccountKind::Checking,
+        "Savings" => AccountKind::Savings,
+        "Cash" => AccountKind::Cash,
+        "CreditCard" => AccountKind::CreditCard,
+        "Tracking" => AccountKind::Tracking,
+        other => panic!("unknown account kind {other:?}"),
+    }
+}
+
+fn build(scenario: &Scenario) -> (BudgetState, Keyed) {
+    let mut state = BudgetState::new();
+    let mut keyed = Keyed {
+        accounts: BTreeMap::new(),
+        categories: BTreeMap::new(),
+    };
+    let mut groups: BTreeMap<String, CategoryGroupId> = BTreeMap::new();
+
+    for spec in &scenario.accounts {
+        let kind = account_kind(&spec.kind);
+        let account = Account {
+            id: AccountId(fresh_uuid()),
+            name: spec.key.clone(),
+            kind,
+            on_budget: kind != AccountKind::Tracking,
+            closed: false,
+        };
+        keyed.accounts.insert(spec.key.clone(), account.id);
+        state
+            .apply_kind(&EventKind::AccountCreated { account })
+            .expect("scenario account");
+    }
+    for spec in &scenario.category_groups {
+        let group = CategoryGroup {
+            id: CategoryGroupId(fresh_uuid()),
+            name: spec.key.clone(),
+            sort_order: 0,
+        };
+        groups.insert(spec.key.clone(), group.id);
+        state
+            .apply_kind(&EventKind::CategoryGroupCreated { group })
+            .expect("scenario group");
+    }
+    for spec in &scenario.categories {
+        let kind = match spec.kind.as_deref() {
+            None | Some("Standard") => CategoryKind::Standard,
+            Some("Inflow") => CategoryKind::Inflow,
+            Some(other) => panic!("unknown category kind {other:?} (CC payment lands in 1.5)"),
+        };
+        let category = Category {
+            id: CategoryId(fresh_uuid()),
+            group_id: groups[&spec.group],
+            name: spec.key.clone(),
+            hidden: false,
+            kind,
+        };
+        keyed.categories.insert(spec.key.clone(), category.id);
+        state
+            .apply_kind(&EventKind::CategoryCreated { category })
+            .expect("scenario category");
+    }
+    for spec in &scenario.allocations {
+        state
+            .apply_kind(&EventKind::AllocationSet {
+                category_id: keyed.categories[&spec.category],
+                month: spec.month.parse().expect("scenario month"),
+                assigned: Money(spec.assigned),
+            })
+            .expect("scenario allocation");
+    }
+    for spec in &scenario.transactions {
+        apply_txn(&mut state, &keyed, spec);
+    }
+    (state, keyed)
+}
+
+fn apply_txn(state: &mut BudgetState, keyed: &Keyed, spec: &TxnSpec) {
+    let date: NaiveDate = spec.date.parse().expect("scenario date");
+    let account = keyed.accounts[&spec.account];
+    let base = |amount: i64| magpie_core::entities::Transaction {
+        id: TransactionId(fresh_uuid()),
+        account_id: account,
+        date,
+        payee_id: None,
+        category_id: None,
+        amount: Money(amount),
+        memo: String::new(),
+        cleared: magpie_core::entities::ClearedStatus::Uncleared,
+        parent_id: None,
+        transfer_pair_id: None,
+    };
+
+    if let Some(to) = &spec.transfer_to {
+        let amount = spec.amount.expect("transfer needs amount");
+        let mut leg_a = base(amount);
+        leg_a.category_id = spec.category.as_ref().map(|c| keyed.categories[c]);
+        let mut leg_b = base(-amount);
+        leg_b.account_id = keyed.accounts[to];
+        leg_a.transfer_pair_id = Some(leg_b.id);
+        leg_b.transfer_pair_id = Some(leg_a.id);
+        state
+            .apply_kind(&EventKind::TransactionCreated { transaction: leg_a })
+            .expect("transfer leg a");
+        state
+            .apply_kind(&EventKind::TransactionCreated { transaction: leg_b })
+            .expect("transfer leg b");
+    } else if !spec.split.is_empty() {
+        let parent_id = TransactionId(fresh_uuid());
+        let mut total = 0i64;
+        for leg_spec in &spec.split {
+            let mut leg = base(leg_spec.amount);
+            leg.category_id = Some(keyed.categories[&leg_spec.category]);
+            leg.parent_id = Some(parent_id);
+            total += leg_spec.amount;
+            state
+                .apply_kind(&EventKind::TransactionCreated { transaction: leg })
+                .expect("split leg");
+        }
+        if let Some(amount) = spec.amount {
+            assert_eq!(amount, total, "split legs must sum to declared amount");
+        }
+        let mut parent = base(total);
+        parent.id = parent_id;
+        state
+            .apply_kind(&EventKind::TransactionCreated {
+                transaction: parent,
+            })
+            .expect("split parent");
+    } else {
+        let mut txn = base(spec.amount.expect("transaction needs amount"));
+        txn.category_id = spec.category.as_ref().map(|c| keyed.categories[c]);
+        state
+            .apply_kind(&EventKind::TransactionCreated { transaction: txn })
+            .expect("transaction");
+    }
+}
+
+fn run_scenario(path: &std::path::Path) {
+    let text = std::fs::read_to_string(path).expect("readable scenario");
+    let scenario: Scenario =
+        toml::from_str(&text).unwrap_or_else(|e| panic!("{}: bad scenario: {e}", path.display()));
+    let (state, keyed) = build(&scenario);
+
+    for expect in &scenario.expect {
+        let month: Month = expect.month.parse().expect("expect month");
+        for (key, want) in &expect.categories {
+            let category = *keyed
+                .categories
+                .get(key)
+                .unwrap_or_else(|| panic!("expect references unknown category {key:?}"));
+            let ctx = format!("{}: {key} in {month}", path.display());
+            if let Some(assigned) = want.assigned {
+                assert_eq!(
+                    engine::carryover::assigned(&state, category, month),
+                    Money(assigned),
+                    "{ctx}: assigned"
+                );
+            }
+            if let Some(activity) = want.activity {
+                assert_eq!(
+                    engine::activity(&state, category, month).unwrap(),
+                    Money(activity),
+                    "{ctx}: activity"
+                );
+            }
+            if let Some(available) = want.available {
+                assert_eq!(
+                    engine::available(&state, category, month).unwrap(),
+                    Money(available),
+                    "{ctx}: available"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn golden_scenarios() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden");
+    let mut paths: Vec<_> = std::fs::read_dir(&dir)
+        .expect("golden dir")
+        .map(|entry| entry.expect("entry").path())
+        .filter(|p| p.extension().is_some_and(|e| e == "toml"))
+        .collect();
+    paths.sort();
+    assert!(!paths.is_empty(), "no golden scenarios found");
+    for path in paths {
+        run_scenario(&path);
+    }
+}

@@ -15,6 +15,7 @@ use clap::{Parser, Subcommand};
 use commands::account::AccountCmd;
 use commands::budget::{BudgetCmd, CategoryCmd, GroupCmd};
 use commands::report::ReportCmd;
+use commands::txn::TxnCmd;
 
 /// One rendered CLI error (message only; exit code 2).
 #[derive(Debug)]
@@ -44,6 +45,9 @@ enum Cmd {
     /// Categories.
     #[command(subcommand)]
     Category(CategoryCmd),
+    /// Transactions (add/edit/delete, splits, transfers, reconcile).
+    #[command(subcommand)]
+    Txn(TxnCmd),
     /// Reports.
     #[command(subcommand)]
     Report(ReportCmd),
@@ -57,6 +61,7 @@ async fn main() {
         Cmd::Account(cmd) => commands::account::run(cmd, &cli.db).await,
         Cmd::Group(cmd) => commands::budget::run_group(cmd, &cli.db).await,
         Cmd::Category(cmd) => commands::budget::run_category(cmd, &cli.db).await,
+        Cmd::Txn(cmd) => commands::txn::run(cmd, &cli.db).await,
         Cmd::Report(cmd) => commands::report::run(cmd, &cli.db).await,
     };
     if let Err(CliError(message)) = result {

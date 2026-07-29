@@ -66,3 +66,12 @@ available = 31450
 assigned = 20000
 activity = -1500
 available = 18500
+
+# Regression (task 3.2): split parents carry the account movement; legs must
+# not double-count. Checking: -12050 spend, -8000 split parent, -100000
+# transfer out. Pre-fix this read -128050.
+[expect.accounts.checking]
+balance = -120050
+
+[expect.accounts.savings]
+balance = 100000

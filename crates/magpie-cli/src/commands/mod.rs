@@ -4,8 +4,9 @@
 pub mod account;
 pub mod budget;
 pub mod report;
+pub mod txn;
 
-use magpie_core::entities::{Account, CategoryGroup};
+use magpie_core::entities::{Account, Category, CategoryGroup};
 use magpie_core::state::BudgetState;
 
 use crate::CliError;
@@ -28,4 +29,16 @@ pub fn find_group<'a>(state: &'a BudgetState, name: &str) -> Result<&'a Category
         .values()
         .find(|g| g.name.to_lowercase() == needle)
         .ok_or_else(|| CliError(format!("no category group named {name:?}")))
+}
+
+/// Case-insensitive lookup of a live category by name.
+pub fn find_category<'a>(state: &'a BudgetState, name: &str) -> Result<&'a Category, CliError> {
+    let needle = name.to_lowercase();
+    state
+        .categories
+        .values()
+        .filter(|record| !record.deleted)
+        .map(|record| &record.category)
+        .find(|c| c.name.to_lowercase() == needle)
+        .ok_or_else(|| CliError(format!("no category named {name:?}")))
 }

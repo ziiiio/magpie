@@ -83,7 +83,7 @@ no I/O deps in magpie-core (`cargo tree` check in CI).
   AC: e2e script creates a budget, accounts, category groups; `report month` renders
   a month summary table matching a golden scenario.
 
-- [ ] **3.2 CLI: transactions**
+- [x] **3.2 CLI: transactions**
   Add/edit/delete, splits, transfers, cleared/reconcile flow, amount parsing to cents.
   AC: e2e covers a transfer pair and a 3-leg split; reconcile emits adjustment txn.
 

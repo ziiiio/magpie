@@ -112,6 +112,10 @@ pub fn month_summary(state: &BudgetState, month: Month) -> Result<MonthSummary, 
 
 /// Cleared/uncleared balance of an account over all live transactions.
 ///
+/// Split legs are excluded: the parent carries the account movement (its
+/// amount equals the legs' sum by validation); legs only categorize it.
+/// Counting both would double the money.
+///
 /// # Errors
 /// [`CoreError::NotFound`] for unknown accounts;
 /// [`CoreError::MoneyOverflow`] on sum overflow.
@@ -132,7 +136,7 @@ pub fn account_balance(
         .values()
         .filter(|r| !r.deleted)
         .map(|r| &r.transaction)
-        .filter(|t| t.account_id == account)
+        .filter(|t| t.account_id == account && t.parent_id.is_none())
     {
         match t_cleared(txn) {
             true => cleared = cleared.checked_add(txn.amount)?,

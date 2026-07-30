@@ -103,8 +103,10 @@ Nothing else should need to change.
   `txn.rs` (incl. reconcile), `allocate.rs` (assign/move/rta), `sync.rs`,
   `import.rs`, `report.rs`. One file per subcommand group, clap-derive.
 - The CLI is the v1 reference client: it exercises every core API and is used by
-  integration tests: `tests/e2e.rs` (single-device CRUD + reports over SQLite) and
-  `tests/sync_e2e.rs` (two devices + in-process server; ROADMAP 4.2 AC).
+  integration tests: `tests/e2e.rs` (single-device CRUD + reports over SQLite),
+  `tests/sync_e2e.rs` (two devices + in-process server; ROADMAP 4.2 AC),
+  `tests/bootstrap_e2e.rs` (10k-event snapshot bootstrap; 4.3 AC), and
+  `tests/crash_injection.rs` (kill -9 mid-sync; phase 4 exit criteria).
 
 ## Where does X go? (quick routing table)
 

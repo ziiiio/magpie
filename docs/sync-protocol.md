@@ -50,6 +50,10 @@ One `magpie sync` round (`magpie-sync/src/client.rs` + CLI orchestration in
    events and states converge.
 
 Each step is idempotent, so a client killed mid-round just repeats the round.
+The phase-4 exit-criteria test (`magpie-cli/tests/crash_injection.rs`) proves
+it: `MAGPIE_SYNC_CRASH_AT=<point>` makes the CLI die (exit 9, no cleanup) at
+any of the round's intermediate states, and a restarted sync converges with
+no duplicate or lost events.
 
 ## GET /v1/budgets/{budget_id}/snapshot — bootstrap
 

@@ -23,6 +23,16 @@ pub struct SyncArgs {
 
 const CURSOR_KEY: &str = "sync_cursor";
 
+/// Crash injection for the phase-4 exit-criteria test (kill -9 mid-sync at
+/// any point → restart converges). Inert unless `MAGPIE_SYNC_CRASH_AT` names
+/// this point; then the process dies exactly as a kill would — no cleanup.
+fn crash_point(name: &str) {
+    if std::env::var("MAGPIE_SYNC_CRASH_AT").is_ok_and(|at| at == name) {
+        eprintln!("crash injection: dying at {name}");
+        std::process::exit(9);
+    }
+}
+
 pub async fn run(args: SyncArgs, db_path: &std::path::Path) -> Result<(), CliError> {
     let mut client = Client::open(db_path).await?;
     let http = reqwest::Client::new();
@@ -75,6 +85,7 @@ pub async fn run(args: SyncArgs, db_path: &std::path::Path) -> Result<(), CliErr
                 .await
                 .map_err(|e| CliError(e.to_string()))?;
         }
+        crash_point("bootstrap-after-append");
         client.set_meta(CURSOR_KEY, &cursor.to_string()).await?;
     }
 
@@ -100,13 +111,18 @@ pub async fn run(args: SyncArgs, db_path: &std::path::Path) -> Result<(), CliErr
             .json()
             .await
             .map_err(|e| CliError(format!("push response: {e}")))?;
-        for assignment in response.assigned {
+        crash_point("after-push");
+        for (index, assignment) in response.assigned.into_iter().enumerate() {
             client
                 .log()
                 .assign_seq(assignment.event_id, assignment.seq)
                 .await
                 .map_err(|e| CliError(e.to_string()))?;
+            if index == 0 {
+                crash_point("mid-assign");
+            }
         }
+        crash_point("after-assign");
     }
 
     // 2. Pull since the persisted cursor and reconcile.
@@ -147,9 +163,11 @@ pub async fn run(args: SyncArgs, db_path: &std::path::Path) -> Result<(), CliErr
             .await
             .map_err(|e| CliError(e.to_string()))?;
     }
+    crash_point("after-append");
     client
         .set_meta(CURSOR_KEY, &incoming.cursor.to_string())
         .await?;
+    crash_point("after-cursor");
 
     // 3. Refold leniently (LWW: seq order, deterministic skips) + rebuild
     // read models.

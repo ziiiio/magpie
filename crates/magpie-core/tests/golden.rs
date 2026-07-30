@@ -48,6 +48,9 @@ struct Scenario {
     #[serde(default)]
     transactions: Vec<TxnSpec>,
     expect: Vec<ExpectSpec>,
+    /// Range-based spending-report expectations (ROADMAP 6.1).
+    #[serde(default)]
+    expect_spending: Vec<ExpectSpendingSpec>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -115,6 +118,28 @@ struct ExpectSpec {
     categories: BTreeMap<String, CategoryExpect>,
     #[serde(default)]
     accounts: BTreeMap<String, AccountExpect>,
+    /// Net worth as of this month's end (ROADMAP 6.1).
+    #[serde(default)]
+    net_worth: Option<NetWorthExpect>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NetWorthExpect {
+    assets: i64,
+    liabilities: i64,
+    net: i64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ExpectSpendingSpec {
+    from: String,
+    to: String,
+    #[serde(default)]
+    total: Option<i64>,
+    #[serde(default)]
+    categories: BTreeMap<String, i64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -341,6 +366,47 @@ fn run_scenario(path: &std::path::Path) {
                 );
             }
         }
+        if let Some(want) = &expect.net_worth {
+            let rows = engine::net_worth(&state, month, month).unwrap();
+            let row = &rows[0];
+            let ctx = format!("{}: net worth in {month}", path.display());
+            assert_eq!(row.assets, Money(want.assets), "{ctx}: assets");
+            assert_eq!(
+                row.liabilities,
+                Money(want.liabilities),
+                "{ctx}: liabilities"
+            );
+            assert_eq!(row.net, Money(want.net), "{ctx}: net");
+        }
+    }
+
+    for expect in &scenario.expect_spending {
+        let from: Month = expect.from.parse().expect("spending from month");
+        let to: Month = expect.to.parse().expect("spending to month");
+        let report = engine::spending(&state, from, to).unwrap();
+        let ctx = format!("{}: spending {from}..{to}", path.display());
+        if let Some(total) = expect.total {
+            assert_eq!(report.total, Money(total), "{ctx}: total");
+        }
+        for (key, want) in &expect.categories {
+            let category = *keyed
+                .categories
+                .get(key)
+                .unwrap_or_else(|| panic!("expect references unknown category {key:?}"));
+            let spent = report
+                .rows
+                .iter()
+                .find(|row| row.category_id == category)
+                .map_or(Money::ZERO, |row| row.spent);
+            assert_eq!(spent, Money(*want), "{ctx}: {key}");
+        }
+        // Rows are sorted most-spent-first, deterministically.
+        let mut sorted = report.rows.clone();
+        sorted.sort_by(|a, b| (a.spent, &a.name).cmp(&(b.spent, &b.name)));
+        assert_eq!(
+            report.rows, sorted,
+            "{ctx}: rows must be sorted most-spent-first"
+        );
     }
 }
 

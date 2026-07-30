@@ -134,7 +134,7 @@ with no duplicate or lost events (crash-injection test).
 
 ## Phase 6 — Reports & polish
 
-- [ ] **6.1 Net worth + spending reports** (core math + CLI rendering)
+- [x] **6.1 Net worth + spending reports** (core math + CLI rendering)
   AC: golden fixtures for both across a 6-month ledger incl. tracking accounts.
 - [ ] **6.2 Age of money**
   AC: matches hand-computed FIFO result on a golden fixture.

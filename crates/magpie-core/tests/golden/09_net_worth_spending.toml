@@ -1,0 +1,206 @@
+# ROADMAP 6.1 AC: net worth + spending across a 6-month ledger with a
+# tracking (brokerage) account and a credit card. Income lands monthly,
+# groceries grow, fun is occasional, and money moves to the brokerage twice
+# (categorized on→off transfers = investing spend). One June card swipe puts
+# a liability on the books and spending in groceries, not in the payment
+# category.
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[accounts]]
+key = "brokerage"
+kind = "Tracking"
+
+[[accounts]]
+key = "card"
+kind = "CreditCard"
+
+[[category_groups]]
+key = "internal"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "inflow"
+group = "internal"
+kind = "Inflow"
+
+[[categories]]
+key = "cc_payment"
+group = "internal"
+kind = "CreditCardPayment"
+account = "card"
+
+[[categories]]
+key = "groceries"
+group = "everyday"
+
+[[categories]]
+key = "fun"
+group = "everyday"
+
+[[categories]]
+key = "investing"
+group = "everyday"
+
+# --- January ---
+[[transactions]]
+account = "checking"
+date = "2026-01-01"
+amount = 300000
+category = "inflow"
+
+[[transactions]]
+account = "checking"
+date = "2026-01-10"
+amount = -40000
+category = "groceries"
+
+# --- February ---
+[[transactions]]
+account = "checking"
+date = "2026-02-01"
+amount = 300000
+category = "inflow"
+
+[[transactions]]
+account = "checking"
+date = "2026-02-10"
+amount = -45000
+category = "groceries"
+
+[[transactions]]
+account = "checking"
+date = "2026-02-15"
+amount = -100000
+transfer_to = "brokerage"
+category = "investing"
+
+# --- March ---
+[[transactions]]
+account = "checking"
+date = "2026-03-01"
+amount = 300000
+category = "inflow"
+
+[[transactions]]
+account = "checking"
+date = "2026-03-10"
+amount = -50000
+category = "groceries"
+
+[[transactions]]
+account = "checking"
+date = "2026-03-20"
+amount = -12000
+category = "fun"
+
+# --- April ---
+[[transactions]]
+account = "checking"
+date = "2026-04-01"
+amount = 300000
+category = "inflow"
+
+[[transactions]]
+account = "checking"
+date = "2026-04-10"
+amount = -55000
+category = "groceries"
+
+[[transactions]]
+account = "checking"
+date = "2026-04-15"
+amount = -100000
+transfer_to = "brokerage"
+category = "investing"
+
+# --- May ---
+[[transactions]]
+account = "checking"
+date = "2026-05-01"
+amount = 300000
+category = "inflow"
+
+[[transactions]]
+account = "checking"
+date = "2026-05-10"
+amount = -60000
+category = "groceries"
+
+[[transactions]]
+account = "checking"
+date = "2026-05-20"
+amount = -8000
+category = "fun"
+
+# --- June ---
+[[transactions]]
+account = "checking"
+date = "2026-06-01"
+amount = 300000
+category = "inflow"
+
+[[transactions]]
+account = "checking"
+date = "2026-06-10"
+amount = -65000
+category = "groceries"
+
+[[transactions]]
+account = "card"
+date = "2026-06-12"
+amount = -30000
+category = "groceries"
+
+# --- Net worth as of each asserted month's end ---
+[[expect]]
+month = "2026-01"
+[expect.net_worth]
+assets = 260000
+liabilities = 0
+net = 260000
+
+[[expect]]
+month = "2026-02"
+[expect.net_worth]
+assets = 515000
+liabilities = 0
+net = 515000
+
+[[expect]]
+month = "2026-04"
+[expect.net_worth]
+assets = 998000
+liabilities = 0
+net = 998000
+
+[[expect]]
+month = "2026-06"
+[expect.net_worth]
+assets = 1465000
+liabilities = -30000
+net = 1435000
+
+# --- Spending over the half year ---
+[[expect_spending]]
+from = "2026-01"
+to = "2026-06"
+total = -565000
+[expect_spending.categories]
+groceries = -345000
+fun = -20000
+investing = -200000
+
+# A sub-range only sees its months (card swipe outside it).
+[[expect_spending]]
+from = "2026-02"
+to = "2026-03"
+total = -207000
+[expect_spending.categories]
+groceries = -95000
+fun = -12000
+investing = -100000

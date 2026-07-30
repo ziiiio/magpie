@@ -64,6 +64,7 @@ two-device e2e sync test can drive an in-process server).
   - `carryover.rs` — rollover + overspending semantics
   - `rta.rs` — Ready to Assign
   - `queries.rs` — `month_summary`, `account_balance` query API
+  - `reports.rs` — net worth per month, spending by category (ROADMAP 6.x)
 - `src/validate.rs` — event validation (transfer/category rules, split sums).
 - `tests/golden/` — TOML scenario files + `golden.rs` runner.
 - `tests/prop_*.rs` — property tests (determinism, conservation law).

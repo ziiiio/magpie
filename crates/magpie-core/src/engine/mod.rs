@@ -5,9 +5,11 @@
 pub mod activity;
 pub mod carryover;
 pub mod queries;
+pub mod reports;
 pub mod rta;
 
 pub use activity::{activity, unfunded_credit_overspending};
 pub use carryover::{available, carryover};
 pub use queries::{account_balance, month_range, month_summary, AccountBalance, MonthSummary};
+pub use reports::{net_worth, spending, NetWorthRow, SpendingReport, SpendingRow};
 pub use rta::rta;

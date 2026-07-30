@@ -225,6 +225,15 @@ impl Client {
         &self.log
     }
 
+    /// The latest locally-stored snapshot, if this device was bootstrapped
+    /// from one (export needs it for full fidelity).
+    pub async fn latest_snapshot(&self) -> Result<Option<Snapshot>, CliError> {
+        self.snapshots
+            .latest(self.budget)
+            .await
+            .map_err(|e| CliError(e.to_string()))
+    }
+
     /// Store a server snapshot locally (bootstrap); `resync` and `open` fold
     /// the local log on top of it from now on.
     pub async fn install_snapshot(&self, seq: u64, state: &BudgetState) -> Result<(), CliError> {

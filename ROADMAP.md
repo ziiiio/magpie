@@ -138,7 +138,7 @@ with no duplicate or lost events (crash-injection test).
   AC: golden fixtures for both across a 6-month ledger incl. tracking accounts.
 - [x] **6.2 Age of money**
   AC: matches hand-computed FIFO result on a golden fixture.
-- [ ] **6.3 Export** (full-fidelity JSON event log export/import)
+- [x] **6.3 Export** (full-fidelity JSON event log export/import)
   AC: export -> fresh import -> identical rebuild hashes.
 
 ## Phase 7 — v2 candidates (do not start; design ADRs only)

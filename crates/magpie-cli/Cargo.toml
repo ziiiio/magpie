@@ -13,6 +13,8 @@ magpie-import = { workspace = true }
 magpie-store = { workspace = true }
 magpie-sync = { workspace = true }
 reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 sqlx = { workspace = true }
 tokio = { workspace = true }
 uuid = { workspace = true, features = ["v7"] }

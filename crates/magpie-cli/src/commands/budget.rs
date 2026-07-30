@@ -5,6 +5,7 @@ use magpie_core::entities::{Category, CategoryGroup, CategoryKind};
 use magpie_core::event::EventKind;
 use magpie_core::ids::{BudgetId, CategoryGroupId, CategoryId};
 use magpie_core::month::Month;
+use magpie_store::EventLog;
 use uuid::Uuid;
 
 use super::find_group;
@@ -33,6 +34,11 @@ pub enum BudgetCmd {
     Join {
         /// The budget id to join.
         budget_id: String,
+    },
+    /// Restore a `magpie export` JSON file into this (fresh) database file.
+    Restore {
+        /// The export file.
+        file: std::path::PathBuf,
     },
 }
 
@@ -122,6 +128,51 @@ pub async fn run_budget(cmd: BudgetCmd, db_path: &std::path::Path) -> Result<(),
                 None => println!("(no budget settings)"),
             }
             println!("id {}", client.budget);
+            Ok(())
+        }
+        BudgetCmd::Restore { file } => {
+            let text = std::fs::read_to_string(&file)
+                .map_err(|e| CliError(format!("cannot read {}: {e}", file.display())))?;
+            let export: super::export::ExportFile = serde_json::from_str(&text)
+                .map_err(|e| CliError(format!("{} is not a magpie export: {e}", file.display())))?;
+            if export.magpie_export != super::export::EXPORT_FORMAT {
+                return Err(CliError(format!(
+                    "unsupported export format {} (this build reads {})",
+                    export.magpie_export,
+                    super::export::EXPORT_FORMAT
+                )));
+            }
+            let mut client = Client::join(db_path, export.budget_id).await?;
+            let mut cursor = 0u64;
+            if let Some(snapshot) = &export.snapshot {
+                client
+                    .install_snapshot(snapshot.seq, &snapshot.state)
+                    .await?;
+                cursor = snapshot.seq;
+            }
+            cursor = export
+                .events
+                .iter()
+                .filter_map(|event| event.seq)
+                .fold(cursor, u64::max);
+            let count = export.events.len();
+            if !export.events.is_empty() {
+                client
+                    .log()
+                    .append(&export.events)
+                    .await
+                    .map_err(|e| CliError(e.to_string()))?;
+            }
+            client.set_meta("sync_cursor", &cursor.to_string()).await?;
+            let skipped = client.resync().await?;
+            for skip in &skipped {
+                eprintln!("restore: skipped event {skip}");
+            }
+            println!(
+                "Restored budget {} ({count} events) into {}",
+                export.budget_id,
+                db_path.display()
+            );
             Ok(())
         }
         BudgetCmd::Join { budget_id } => {

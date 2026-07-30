@@ -15,6 +15,7 @@ use clap::{Parser, Subcommand};
 use commands::account::AccountCmd;
 use commands::allocate::{AssignArgs, MoveArgs, RtaCmd};
 use commands::budget::{BudgetCmd, CategoryCmd, GroupCmd};
+use commands::export::ExportArgs;
 use commands::import::ImportArgs;
 use commands::report::ReportCmd;
 use commands::sync::SyncArgs;
@@ -66,6 +67,8 @@ enum Cmd {
     Sync(SyncArgs),
     /// Import a CSV statement into an account (parse, normalize, dedupe).
     Import(ImportArgs),
+    /// Export the full event log (plus snapshot base, if any) as JSON.
+    Export(ExportArgs),
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -83,6 +86,7 @@ async fn main() {
         Cmd::Report(cmd) => commands::report::run(cmd, &cli.db).await,
         Cmd::Sync(args) => commands::sync::run(args, &cli.db).await,
         Cmd::Import(args) => commands::import::run(args, &cli.db).await,
+        Cmd::Export(args) => commands::export::run(args, &cli.db).await,
     };
     if let Err(CliError(message)) = result {
         eprintln!("magpie: {message}");

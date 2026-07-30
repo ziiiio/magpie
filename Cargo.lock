@@ -1040,6 +1040,8 @@ dependencies = [
  "magpie-store",
  "magpie-sync",
  "reqwest",
+ "serde",
+ "serde_json",
  "sqlx",
  "tokio",
  "uuid",

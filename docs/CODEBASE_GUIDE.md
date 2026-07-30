@@ -106,9 +106,11 @@ New bank formats: add a parser module + fixture + registry entry in `src/parsers
 Nothing else should need to change.
 
 ### magpie-cli
-- `src/commands/` — `budget.rs` (incl. group/category CRUD), `account.rs`,
-  `txn.rs` (incl. reconcile), `allocate.rs` (assign/move/rta), `sync.rs`,
-  `import.rs`, `report.rs`. One file per subcommand group, clap-derive.
+- `src/commands/` — `budget.rs` (incl. group/category CRUD and `restore`),
+  `account.rs`, `txn.rs` (incl. reconcile), `allocate.rs` (assign/move/rta),
+  `sync.rs`, `import.rs`, `report.rs` (month/net-worth/spending/age),
+  `export.rs` (full-fidelity JSON event log). One file per subcommand
+  group, clap-derive.
 - The CLI is the v1 reference client: it exercises every core API and is used by
   integration tests: `tests/e2e.rs` (single-device CRUD + reports over SQLite),
   `tests/sync_e2e.rs` (two devices + in-process server; ROADMAP 4.2 AC),

@@ -1062,7 +1062,9 @@ dependencies = [
 name = "magpie-import"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "magpie-core",
+ "thiserror",
 ]
 
 [[package]]

@@ -6,4 +6,6 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+chrono = { workspace = true }
 magpie-core = { workspace = true }
+thiserror = { workspace = true }

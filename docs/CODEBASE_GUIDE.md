@@ -90,8 +90,12 @@ New domain behavior goes here and only here.
   ≥ 10k un-snapshotted events).
 
 ### magpie-import
+- `src/staging.rs` — `StagedTransaction` + `ImportError` (the currency every
+  stage speaks).
 - `src/parsers/` — one module per format (`csv_generic.rs`, `ofx.rs`, `qif.rs`) each
-  implementing `StatementParser`.
+  implementing `StatementParser`. The CSV reader is a hand-rolled RFC-4180
+  subset — no csv crate (dependency rules); sign conventions are handled by
+  `CsvMapping`/`AmountMapping` so staged amounts are always negative=outflow.
 - `src/normalize.rs`, `src/dedupe.rs`, `src/rules.rs` — pipeline stages.
 - `tests/fixtures/` — anonymized sample statements per parser.
 

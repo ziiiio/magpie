@@ -1,3 +1,16 @@
 //! Statement import pipeline: parse (CSV/OFX/QIF) -> normalize -> dedupe/match
 //! -> categorize. Bank-specific adapters implement `StatementParser` and are
 //! registered in `parsers/mod.rs`; see ARCHITECTURE.md § 8.
+//!
+//! Every stage is a pure function over [`StagedTransaction`]s — no I/O, no
+//! clock. Amounts are `Money` minor units from the moment a statement cell is
+//! parsed (this crate never touches floats), and the ledger sign convention
+//! (negative = outflow) is enforced by the parser's column mapping.
+
+pub mod normalize;
+pub mod parsers;
+pub mod staging;
+
+pub use parsers::csv_generic::{AmountMapping, CsvMapping, CsvParser, DateFormat};
+pub use parsers::StatementParser;
+pub use staging::{ImportError, StagedTransaction};

@@ -115,7 +115,7 @@ with no duplicate or lost events (crash-injection test).
 
 ## Phase 5 — Import
 
-- [ ] **5.1 Pipeline + generic CSV parser**
+- [x] **5.1 Pipeline + generic CSV parser**
   Staging model, normalize stage, column-mapping config for generic CSV.
   AC: fixture statement imports to staged transactions with correct signs/dates.
 

@@ -1,0 +1,114 @@
+# ROADMAP 6.2 AC: Age of Money matches the hand-computed FIFO walkthrough
+# below (engine/age.rs is the normative algorithm).
+#
+#   2026-01-01  +1000.00 into checking          chunk A (Jan 1: 1000.00)
+#   2026-01-15   -300.00 groceries              consumes A -> AGE 14; A: 700.00
+#   2026-02-01   +500.00 into checking          chunk B (Feb 1: 500.00)
+#   2026-02-05   -200.00 checking->savings      cash<->cash: EXCLUDED entirely
+#   2026-02-10   -800.00 groceries              oldest is A (Jan 1) -> AGE 40
+#                                               eats A (700) + B (100); B: 400.00
+#   2026-02-12    -50.00 groceries ON CARD      cards are not cash: IGNORED
+#   2026-02-15   -100.00 checking->brokerage    consumes B (100) but transfers
+#                                               are never age SAMPLES; B: 300.00
+#   2026-02-20   -100.00 groceries              oldest is B (Feb 1) -> AGE 19
+#
+#   samples [14, 40, 19] -> mean 24.33 -> Age of Money = 24 days
+
+expect_age_of_money = 24
+
+[[accounts]]
+key = "checking"
+kind = "Checking"
+
+[[accounts]]
+key = "savings"
+kind = "Savings"
+
+[[accounts]]
+key = "brokerage"
+kind = "Tracking"
+
+[[accounts]]
+key = "card"
+kind = "CreditCard"
+
+[[category_groups]]
+key = "internal"
+
+[[category_groups]]
+key = "everyday"
+
+[[categories]]
+key = "inflow"
+group = "internal"
+kind = "Inflow"
+
+[[categories]]
+key = "cc_payment"
+group = "internal"
+kind = "CreditCardPayment"
+account = "card"
+
+[[categories]]
+key = "groceries"
+group = "everyday"
+
+[[categories]]
+key = "investing"
+group = "everyday"
+
+[[transactions]]
+account = "checking"
+date = "2026-01-01"
+amount = 100000
+category = "inflow"
+
+[[transactions]]
+account = "checking"
+date = "2026-01-15"
+amount = -30000
+category = "groceries"
+
+[[transactions]]
+account = "checking"
+date = "2026-02-01"
+amount = 50000
+category = "inflow"
+
+[[transactions]]
+account = "checking"
+date = "2026-02-05"
+amount = -20000
+transfer_to = "savings"
+
+[[transactions]]
+account = "checking"
+date = "2026-02-10"
+amount = -80000
+category = "groceries"
+
+[[transactions]]
+account = "card"
+date = "2026-02-12"
+amount = -5000
+category = "groceries"
+
+[[transactions]]
+account = "checking"
+date = "2026-02-15"
+amount = -10000
+transfer_to = "brokerage"
+category = "investing"
+
+[[transactions]]
+account = "checking"
+date = "2026-02-20"
+amount = -10000
+category = "groceries"
+
+# The harness requires at least one [[expect]]; sanity-check February's
+# groceries activity while we are here (cash -800 -100 plus card -50).
+[[expect]]
+month = "2026-02"
+[expect.categories.groceries]
+activity = -95000

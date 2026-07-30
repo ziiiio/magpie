@@ -26,6 +26,8 @@ pub enum ReportCmd {
         #[arg(long)]
         to: Option<String>,
     },
+    /// Age of Money: how old the cash you spend is (FIFO, in days).
+    Age,
     /// Spending by category over a month range (most spent first).
     Spending {
         /// First month (YYYY-MM; default: first month with data).
@@ -133,6 +135,14 @@ pub async fn run(cmd: ReportCmd, db_path: &std::path::Path) -> Result<(), CliErr
                     cents(row.liabilities),
                     cents(row.net)
                 );
+            }
+            Ok(())
+        }
+        ReportCmd::Age => {
+            let client = Client::open(db_path).await?;
+            match engine::age_of_money(&client.state).map_err(|e| CliError(e.to_string()))? {
+                Some(days) => println!("Age of Money: {days} days"),
+                None => println!("Age of Money: n/a (no cash spending yet)"),
             }
             Ok(())
         }

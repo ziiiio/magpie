@@ -136,7 +136,7 @@ with no duplicate or lost events (crash-injection test).
 
 - [x] **6.1 Net worth + spending reports** (core math + CLI rendering)
   AC: golden fixtures for both across a 6-month ledger incl. tracking accounts.
-- [ ] **6.2 Age of money**
+- [x] **6.2 Age of money**
   AC: matches hand-computed FIFO result on a golden fixture.
 - [ ] **6.3 Export** (full-fidelity JSON event log export/import)
   AC: export -> fresh import -> identical rebuild hashes.

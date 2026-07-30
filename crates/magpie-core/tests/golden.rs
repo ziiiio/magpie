@@ -51,6 +51,9 @@ struct Scenario {
     /// Range-based spending-report expectations (ROADMAP 6.1).
     #[serde(default)]
     expect_spending: Vec<ExpectSpendingSpec>,
+    /// Age of Money over the full ledger, in days (ROADMAP 6.2).
+    #[serde(default)]
+    expect_age_of_money: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -406,6 +409,15 @@ fn run_scenario(path: &std::path::Path) {
         assert_eq!(
             report.rows, sorted,
             "{ctx}: rows must be sorted most-spent-first"
+        );
+    }
+
+    if let Some(want) = scenario.expect_age_of_money {
+        assert_eq!(
+            engine::age_of_money(&state).unwrap(),
+            Some(want),
+            "{}: age of money",
+            path.display()
         );
     }
 }

@@ -65,6 +65,8 @@ two-device e2e sync test can drive an in-process server).
   - `rta.rs` — Ready to Assign
   - `queries.rs` — `month_summary`, `account_balance` query API
   - `reports.rs` — net worth per month, spending by category (ROADMAP 6.x)
+  - `age.rs` — Age of Money (FIFO over the cash pool; module docs are the
+    normative algorithm, golden `10_age_of_money.toml` pins it)
 - `src/validate.rs` — event validation (transfer/category rules, split sums).
 - `tests/golden/` — TOML scenario files + `golden.rs` runner.
 - `tests/prop_*.rs` — property tests (determinism, conservation law).

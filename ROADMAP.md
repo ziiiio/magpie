@@ -119,7 +119,7 @@ with no duplicate or lost events (crash-injection test).
   Staging model, normalize stage, column-mapping config for generic CSV.
   AC: fixture statement imports to staged transactions with correct signs/dates.
 
-- [ ] **5.2 Dedupe/match**
+- [x] **5.2 Dedupe/match**
   Amount + ±3-day window + account matching, `import_id` linkage.
   AC: re-importing the same file is a full no-op; fixture with 2 near-duplicates
   matches exactly the intended pairs.

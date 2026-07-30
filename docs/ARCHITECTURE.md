@@ -99,6 +99,10 @@ Rules:
 
 - Updates carry the **full new value** of every mutable field (state-based, not
   delta-based) so replay is order-insensitive within a field under LWW.
+- Migration note (2026-07-30, ADR 0006): `Transaction` gained
+  `import_id: Option<String>` (serde default; absent key = `None`; `None`
+  never serializes). Pre-change events decode and replay unchanged —
+  pinned by `magpie-core/tests/event_schema_compat.rs`.
 - `TransactionUpdated` on a transfer leg must be mirrored to its pair by core
   (single event in, both legs updated in derived state).
 - `AllocationSet` is absolute. "Move money between categories" is two `AllocationSet`

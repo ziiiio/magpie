@@ -238,6 +238,7 @@ fn apply_txn(state: &mut BudgetState, keyed: &Keyed, spec: &TxnSpec) {
         cleared: magpie_core::entities::ClearedStatus::Uncleared,
         parent_id: None,
         transfer_pair_id: None,
+        import_id: None,
     };
 
     if let Some(to) = &spec.transfer_to {

@@ -124,9 +124,10 @@ fn arb_transaction() -> impl Strategy<Value = Transaction> {
         ],
         proptest::option::of(arb_uuid()),
         proptest::option::of(arb_uuid()),
+        proptest::option::of("[A-Za-z0-9:.-]{1,24}"),
     )
         .prop_map(
-            |(id, account, date, payee, category, amount, memo, cleared, parent, pair)| {
+            |(id, account, date, payee, category, amount, memo, cleared, parent, pair, import)| {
                 Transaction {
                     id: TransactionId(id),
                     account_id: AccountId(account),
@@ -138,6 +139,7 @@ fn arb_transaction() -> impl Strategy<Value = Transaction> {
                     cleared,
                     parent_id: parent.map(TransactionId),
                     transfer_pair_id: pair.map(TransactionId),
+                    import_id: import,
                 }
             },
         )

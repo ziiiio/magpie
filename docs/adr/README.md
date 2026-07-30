@@ -11,3 +11,4 @@ Index:
 - 0003 — sqlx + tokio become magpie-store's runtime deps
 - 0004 — clap (derive) + uuid v7 generation in magpie-cli
 - 0005 — axum (server) + reqwest (CLI) for Phase 4 sync
+- 0006 — `import_id` field on `Transaction` (event-schema change)

@@ -1065,6 +1065,7 @@ dependencies = [
  "chrono",
  "magpie-core",
  "thiserror",
+ "uuid",
 ]
 
 [[package]]

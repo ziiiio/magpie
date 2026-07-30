@@ -4,6 +4,7 @@
 pub mod account;
 pub mod allocate;
 pub mod budget;
+pub mod import;
 pub mod report;
 pub mod sync;
 pub mod txn;

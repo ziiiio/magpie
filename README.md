@@ -51,6 +51,7 @@ cargo run -p magpie-cli -- account add "DBS Checking" --kind checking
 cargo run -p magpie-cli -- txn add --account "DBS Checking" --amount -12.50 \
     --payee "Kopitiam" --category "Eating out" --date 2026-07-27
 cargo run -p magpie-cli -- report month 2026-07
+cargo run -p magpie-cli -- import --account "DBS Checking" --file statement.csv
 cargo run -p magpie-cli -- sync --server http://127.0.0.1:8080 --token "$MAGPIE_TOKEN"
 ```
 

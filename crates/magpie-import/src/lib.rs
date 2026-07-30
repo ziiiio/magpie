@@ -7,10 +7,12 @@
 //! parsed (this crate never touches floats), and the ledger sign convention
 //! (negative = outflow) is enforced by the parser's column mapping.
 
+pub mod dedupe;
 pub mod normalize;
 pub mod parsers;
 pub mod staging;
 
+pub use dedupe::{Disposition, MATCH_WINDOW_DAYS};
 pub use parsers::csv_generic::{AmountMapping, CsvMapping, CsvParser, DateFormat};
 pub use parsers::StatementParser;
 pub use staging::{ImportError, StagedTransaction};

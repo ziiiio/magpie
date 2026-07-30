@@ -173,6 +173,7 @@ pub fn plain_txn(account: AccountId, amount: i64, payee_id: Option<PayeeId>) -> 
         cleared: ClearedStatus::Uncleared,
         parent_id: None,
         transfer_pair_id: None,
+        import_id: None,
     }
 }
 

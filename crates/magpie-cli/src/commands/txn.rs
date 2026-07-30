@@ -156,7 +156,7 @@ fn resolve_txn(client: &Client, suffix: &str) -> Result<Transaction, CliError> {
 }
 
 /// Find a live payee by name or plan its creation.
-fn payee_or_create(client: &Client, name: &str, kinds: &mut Vec<EventKind>) -> PayeeId {
+pub(crate) fn payee_or_create(client: &Client, name: &str, kinds: &mut Vec<EventKind>) -> PayeeId {
     let needle = name.to_lowercase();
     if let Some(payee) = client
         .state
@@ -190,6 +190,7 @@ fn base_txn(account: magpie_core::ids::AccountId, date: NaiveDate, memo: &str) -
         cleared: ClearedStatus::Uncleared,
         parent_id: None,
         transfer_pair_id: None,
+        import_id: None,
     }
 }
 

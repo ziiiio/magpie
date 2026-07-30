@@ -139,6 +139,12 @@ pub struct Transaction {
     pub parent_id: Option<TransactionId>,
     /// Links the two legs of a transfer.
     pub transfer_pair_id: Option<TransactionId>,
+    /// Statement-import linkage (ADR 0006): set when this transaction was
+    /// created or matched by an import; the same statement line always maps
+    /// to the same id, making re-imports no-ops. Absent in pre-5.2 events
+    /// (serde default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub import_id: Option<String>,
 }
 
 /// Absolute assignment of money to a category for a month

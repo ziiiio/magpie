@@ -121,3 +121,82 @@ fn test_import_matches_near_duplicates_and_reimport_is_noop() {
         "matching must not clobber categories:\n{list}"
     );
 }
+
+/// AC for ROADMAP task 5.3 (rules half): a repeat payee learned from the
+/// seeded ledger auto-categorizes new imported lines; QIF goes through the
+/// same pipeline end to end.
+#[test]
+fn test_payee_rules_autocategorize_from_history() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("rules_e2e");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let db = dir.join("budget.db");
+
+    magpie(
+        &db,
+        &[
+            "budget",
+            "create",
+            "Rules",
+            "--currency",
+            "SGD",
+            "--first-month",
+            "2026-07",
+        ],
+    );
+    magpie(&db, &["group", "add", "Everyday"]);
+    magpie(&db, &["category", "add", "Coffee", "--group", "Everyday"]);
+    magpie(&db, &["account", "add", "DBS", "--kind", "checking"]);
+    // Seeded history: this payee has always been Coffee.
+    magpie(
+        &db,
+        &[
+            "txn",
+            "add",
+            "--account",
+            "DBS",
+            "--amount",
+            "-4.50",
+            "--date",
+            "2026-07-01",
+            "--payee",
+            "Kopi Corner",
+            "--category",
+            "Coffee",
+        ],
+    );
+
+    // A new (unmatched: different amount) line for the same payee, via QIF.
+    let statement = dir.join("statement.qif");
+    std::fs::write(
+        &statement,
+        "!Type:Bank\nD20/07'26\nT-6.00\nPKOPI CORNER\n^\n",
+    )
+    .unwrap();
+    let out = magpie(
+        &db,
+        &[
+            "import",
+            "--account",
+            "DBS",
+            "--file",
+            statement.to_str().unwrap(),
+            "--format",
+            "qif",
+            "--date-format",
+            "dmy",
+        ],
+    );
+    assert_eq!(
+        out.trim(),
+        "Imported 1 new, matched 0, skipped 0 already-imported"
+    );
+
+    let list = magpie(&db, &["txn", "list", "--account", "DBS"]);
+    assert_eq!(
+        list.matches("Coffee").count(),
+        2,
+        "imported line must inherit the learned category:\n{list}"
+    );
+    assert!(list.contains("-6.00"), "the new line landed:\n{list}");
+}

@@ -275,7 +275,7 @@ fn read_records(input: &str, delimiter: char) -> Result<Vec<(usize, Vec<String>)
 
 /// Parse one date cell per the mapping's field order. Separators `-`, `/`,
 /// `.`; 4-digit years only.
-fn parse_date(cell: &str, format: DateFormat) -> Option<NaiveDate> {
+pub(crate) fn parse_date(cell: &str, format: DateFormat) -> Option<NaiveDate> {
     let parts: Vec<&str> = cell.split(['-', '/', '.']).collect();
     if parts.len() != 3 {
         return None;
@@ -301,7 +301,7 @@ fn parse_date(cell: &str, format: DateFormat) -> Option<NaiveDate> {
 /// Parse one amount cell into minor units without floats: strips currency
 /// symbols, spaces, and thousands commas; accepts leading `-`/`+` or
 /// accounting parentheses; at most 2 decimal places.
-fn parse_money(cell: &str) -> Option<Money> {
+pub(crate) fn parse_money(cell: &str) -> Option<Money> {
     let cell = cell.trim();
     let (negative_parens, cell) = match cell.strip_prefix('(').zip(cell.strip_suffix(')')) {
         Some((no_open, _)) => (true, no_open.strip_suffix(')')?),

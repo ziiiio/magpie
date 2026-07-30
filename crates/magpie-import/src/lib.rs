@@ -10,9 +10,13 @@
 pub mod dedupe;
 pub mod normalize;
 pub mod parsers;
+pub mod rules;
 pub mod staging;
 
 pub use dedupe::{Disposition, MATCH_WINDOW_DAYS};
 pub use parsers::csv_generic::{AmountMapping, CsvMapping, CsvParser, DateFormat};
-pub use parsers::StatementParser;
+pub use parsers::ofx::OfxParser;
+pub use parsers::qif::QifParser;
+pub use parsers::{parser_for, StatementFormat, StatementParser};
+pub use rules::RuleBook;
 pub use staging::{ImportError, StagedTransaction};

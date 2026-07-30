@@ -124,7 +124,7 @@ with no duplicate or lost events (crash-injection test).
   AC: re-importing the same file is a full no-op; fixture with 2 near-duplicates
   matches exactly the intended pairs.
 
-- [ ] **5.3 OFX + QIF parsers; payee rules**
+- [x] **5.3 OFX + QIF parsers; payee rules**
   AC: fixtures for both formats; payee-rule engine auto-categorizes a repeat payee
   learned from history (test with seeded ledger).
 
